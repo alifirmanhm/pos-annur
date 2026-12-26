@@ -73,19 +73,40 @@
       transition: background-color 0.25s ease, color 0.25s ease;
     }
 
-    /* Animasi Logo An-Nur */
-    @keyframes starPulse {
-      0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
-      50% { transform: scale(1.18) rotate(12deg); opacity: 0.78; }
+    /* Animasi Logo Monogram AN (Self-Drawing Continuous Stroke) */
+    @keyframes annurDrawLoop {
+      0%   { stroke-dashoffset: 380; opacity: 1; }
+      55%  { stroke-dashoffset: 0;   opacity: 1; }
+      82%  { stroke-dashoffset: 0;   opacity: 1; }
+      100% { stroke-dashoffset: -380; opacity: 0.35; }
     }
-    @keyframes logoFloat {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-5px); }
+    @keyframes annurStarPop {
+      0%, 40%  { transform: scale(0) rotate(-35deg); opacity: 0; }
+      60%      { transform: scale(1.22) rotate(0deg); opacity: 1; }
+      78%      { transform: scale(1) rotate(0deg); opacity: 1; }
+      100%     { transform: scale(0) rotate(35deg); opacity: 0; }
     }
-    .annur-logo-float { animation: logoFloat 2.2s ease-in-out infinite; }
-    .annur-star-pulse {
-      transform-origin: 50px 39px;
-      animation: starPulse 1.6s ease-in-out infinite;
+    @keyframes annurBarFade {
+      0%, 28%  { stroke-dashoffset: 28; opacity: 0; }
+      52%, 82% { stroke-dashoffset: 0;  opacity: 1; }
+      100%     { stroke-dashoffset: 0;  opacity: 0; }
+    }
+    .annur-draw-path {
+      stroke-dasharray: 380;
+      stroke-dashoffset: 380;
+      animation: annurDrawLoop 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    }
+    .annur-draw-bar {
+      stroke-dasharray: 28;
+      stroke-dashoffset: 28;
+      animation: annurBarFade 2.2s ease-in-out infinite;
+    }
+    .annur-star-anim {
+      transform-origin: 50px 32px;
+      animation: annurStarPop 2.2s ease-in-out infinite;
+    }
+    .annur-star-idle {
+      transform-origin: 50px 32px;
     }
 
     /* Efek semakin ke tepi semakin gelap */
@@ -215,12 +236,13 @@
   <div id="pinScreen" class="fixed inset-0 z-50 flex items-center justify-center p-5 no-print" style="background: linear-gradient(160deg, #003731 0%, #006A60 60%, #0E8A7D 100%);">
     <div class="m3-card rounded-[28px] shadow-2xl w-full max-w-xs p-7 text-center space-y-4">
       <div class="flex flex-col items-center">
-        <!-- Logo SVG An-Nur -->
+        <!-- Logo Monogram AN (Toko Sembako An-Nur) -->
         <svg viewBox="0 0 100 100" class="w-16 h-16 mb-2" xmlns="http://www.w3.org/2000/svg">
-          <path d="M35 30 C35 15, 65 15, 65 30" fill="none" stroke="#006A60" stroke-width="6" stroke-linecap="round"/>
-          <rect x="20" y="30" width="60" height="58" rx="14" fill="#9CF2E5" stroke="#006A60" stroke-width="5.5"/>
-          <path d="M50 86 V54 M50 74 C36 74, 30 62, 30 62 C44 62, 50 74, 50 74 Z M50 74 C64 74, 70 62, 70 62 C56 62, 50 74, 50 74 Z M50 61 C39 61, 35 50, 35 50 C46 50, 50 61, 50 61 Z M50 61 C61 61, 65 50, 65 50 C54 50, 50 61, 50 61 Z" fill="none" stroke="#006A60" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
-          <path class="annur-star-pulse" d="M50 28 L53 36 L61 39 L53 42 L50 50 L47 42 L39 39 L47 36 Z" fill="#F59E0B"/>
+          <path d="M50 12 L20 36 L20 74 C20 84, 30 84, 34 75 L46 48 C48 44, 51 44, 54 48 L66 75 C70 84, 80 84, 80 74 L80 36 Z"
+            fill="none" stroke="var(--md-primary)" stroke-width="7.5" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M67 74 L67 48" fill="none" stroke="var(--md-primary)" stroke-width="7.5" stroke-linecap="round"/>
+          <path d="M39 65 L57 65" fill="none" stroke="var(--md-primary)" stroke-width="6.5" stroke-linecap="round"/>
+          <path class="annur-star-idle" d="M50 21 L52.6 29.4 L61 32 L52.6 34.6 L50 43 L47.4 34.6 L39 32 L47.4 29.4 Z" fill="#F59E0B"/>
         </svg>
         <h1 class="font-bold text-lg">Toko Sembako An-Nur</h1>
         <p class="text-xs text-muted mt-0.5">Masukkan PIN untuk membuka kasir</p>
@@ -254,10 +276,11 @@
     <div class="m3-glass-pill max-w-7xl mx-auto px-3 sm:px-5 py-2 rounded-full flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <svg viewBox="0 0 100 100" class="w-8 h-8 shrink-0" xmlns="http://www.w3.org/2000/svg">
-          <path d="M35 30 C35 15, 65 15, 65 30" fill="none" stroke="currentColor" style="color: var(--md-primary);" stroke-width="7" stroke-linecap="round"/>
-          <rect x="20" y="30" width="60" height="58" rx="14" fill="#9CF2E5" stroke="#006A60" stroke-width="6"/>
-          <path d="M50 86 V54 M50 74 C36 74, 30 62, 30 62 C44 62, 50 74, 50 74 Z M50 74 C64 74, 70 62, 70 62 C56 62, 50 74, 50 74 Z" fill="none" stroke="#006A60" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
-          <path d="M50 28 L53 36 L61 39 L53 42 L50 50 L47 42 L39 39 L47 36 Z" fill="#F59E0B"/>
+          <path d="M50 12 L20 36 L20 74 C20 84, 30 84, 34 75 L46 48 C48 44, 51 44, 54 48 L66 75 C70 84, 80 84, 80 74 L80 36 Z"
+            fill="none" stroke="var(--md-primary)" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M67 74 L67 48" fill="none" stroke="var(--md-primary)" stroke-width="8" stroke-linecap="round"/>
+          <path d="M39 65 L57 65" fill="none" stroke="var(--md-primary)" stroke-width="7" stroke-linecap="round"/>
+          <path d="M50 21 L52.6 29.4 L61 32 L52.6 34.6 L50 43 L47.4 34.6 L39 32 L47.4 29.4 Z" fill="#F59E0B"/>
         </svg>
         <h1 id="headerNamaToko" class="font-bold text-xs sm:text-sm truncate">Toko Sembako An-Nur</h1>
       </div>
@@ -289,17 +312,21 @@
     </div>
   </header>
 
-  <!-- LOADING OVERLAY DENGAN ANIMASI LOGO AN-NUR -->
-  <div id="loadingOverlay" class="fixed inset-0 bg-black/45 backdrop-blur-sm hidden items-center justify-center z-50 no-print">
-    <div class="m3-card px-7 py-5 shadow-2xl flex flex-col items-center gap-2.5">
-      <svg viewBox="0 0 100 100" class="w-16 h-16 annur-logo-float" xmlns="http://www.w3.org/2000/svg">
-        <path d="M35 30 C35 15, 65 15, 65 30" fill="none" stroke="#006A60" stroke-width="6" stroke-linecap="round"/>
-        <rect x="20" y="30" width="60" height="58" rx="14" fill="#9CF2E5" stroke="#006A60" stroke-width="5.5"/>
-        <path d="M50 86 V54 M50 74 C36 74, 30 62, 30 62 C44 62, 50 74, 50 74 Z M50 74 C64 74, 70 62, 70 62 C56 62, 50 74, 50 74 Z M50 61 C39 61, 35 50, 35 50 C46 50, 50 61, 50 61 Z M50 61 C61 61, 65 50, 65 50 C54 50, 50 61, 50 61 Z" fill="none" stroke="#006A60" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
-        <path class="annur-star-pulse" d="M50 28 L53 36 L61 39 L53 42 L50 50 L47 42 L39 39 L47 36 Z" fill="#F59E0B"/>
-      </svg>
-      <span id="loadingText" class="text-xs font-semibold">Memproses...</span>
-    </div>
+  <!-- LOADING OVERLAY (LOGO AN-NUR ITU SENDIRI YANG BERANIMASI MENGGAMBAR DIRI) -->
+  <div id="loadingOverlay" class="fixed inset-0 bg-black/55 backdrop-blur-md hidden items-center justify-center flex-col gap-3 z-50 no-print">
+    <svg viewBox="0 0 100 100" class="w-24 h-24 drop-shadow-[0_0_18px_rgba(92,218,201,0.45)]" xmlns="http://www.w3.org/2000/svg">
+      <!-- Garis jejak tipis (background guide) -->
+      <path d="M50 12 L20 36 L20 74 C20 84, 30 84, 34 75 L46 48 C48 44, 51 44, 54 48 L66 75 C70 84, 80 84, 80 74 L80 36 Z"
+        fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="7.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <!-- Animasi garis menggambar dirinya sendiri: atap -> kiri bawah -> A -> N -> kanan bawah -> kanan atas -->
+      <path class="annur-draw-path" d="M50 12 L20 36 L20 74 C20 84, 30 84, 34 75 L46 48 C48 44, 51 44, 54 48 L66 75 C70 84, 80 84, 80 74 L80 36 Z"
+        fill="none" stroke="#5CDAC9" stroke-width="7.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path class="annur-draw-bar" d="M67 74 L67 48" fill="none" stroke="#5CDAC9" stroke-width="7.5" stroke-linecap="round"/>
+      <path class="annur-draw-bar" d="M39 65 L57 65" fill="none" stroke="#5CDAC9" stroke-width="6.5" stroke-linecap="round"/>
+      <!-- Bintang cahaya emas An-Nur muncul saat garis hampir selesai -->
+      <path class="annur-star-anim" d="M50 21 L52.6 29.4 L61 32 L52.6 34.6 L50 43 L47.4 34.6 L39 32 L47.4 29.4 Z" fill="#F59E0B"/>
+    </svg>
+    <span id="loadingText" class="text-xs font-semibold text-white/90 tracking-wide">Memproses...</span>
   </div>
 
   <!-- TOAST -->
@@ -746,7 +773,7 @@
 
   <script>
     // Tempel URL Web App Google Apps Script kamu di sini (opsional, juga bisa diatur lewat tombol "Koneksi Server API")
-    const DEFAULT_API_URL = '';
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbw5hNnWHVK-mFSxi_6MlkrS9bZY7nxqrusXat5h1osJQTL9hNT0Lc1CI_EklU19fpcnsw/exec';
 
     let allProduk = [];
     let cart = [];

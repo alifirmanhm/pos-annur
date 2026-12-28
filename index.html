@@ -11,6 +11,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     :root {
       --md-primary: #006A60;
@@ -565,6 +567,14 @@
             <label class="block text-xs text-muted font-medium mb-1">Pesan Kaki Struk</label>
             <input id="cfgFooter" type="text" class="m3-input px-3 py-2" />
           </div>
+          <div class="pt-2 border-t space-y-2" style="border-color: var(--md-outline);">
+            <p class="text-xs font-bold text-muted">Rekening Transfer (Tampil di Nota)</p>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="cfgBankNama" type="text" placeholder="Bank (BCA)" class="m3-input px-3 py-2 text-xs" />
+              <input id="cfgBankNorek" type="text" inputmode="numeric" placeholder="No. Rekening" class="m3-input px-3 py-2 text-xs" />
+            </div>
+            <input id="cfgBankAtasNama" type="text" placeholder="Atas Nama" class="m3-input px-3 py-2 text-xs" />
+          </div>
           <button onclick="simpanCfg()" class="m3-btn-filled w-full py-2.5 font-semibold mt-1">Simpan Pengaturan Toko & WA</button>
         </div>
 
@@ -605,6 +615,19 @@
           </div>
           <button onclick="ujiWa()" class="m3-btn-tonal w-full py-2.5 font-semibold">Test Kirim WA</button>
         </div>
+      </div>
+
+      <!-- Manajemen Daftar Satuan (Ecer & Grosir) -->
+      <div class="m3-card p-5 space-y-3 text-sm max-w-xl mx-auto">
+        <h2 class="font-bold text-base flex items-center gap-2">
+          <span class="material-symbols-rounded" style="color: var(--md-primary);">straighten</span>
+          Daftar Nama Satuan (Ecer / Grosir)
+        </h2>
+        <div class="flex gap-2">
+          <input id="inputSatuanBaru" type="text" placeholder="Tambah satuan baru (mis: Pack, Bal, Renteng)" onkeydown="if(event.key==='Enter') tambahSatuan()" class="m3-input px-3 py-2 text-xs flex-1" />
+          <button onclick="tambahSatuan()" class="m3-btn-filled px-4 py-2 text-xs font-semibold shrink-0">+ Tambah</button>
+        </div>
+        <div id="listSatuanChips" class="flex flex-wrap gap-1.5"></div>
       </div>
 
       <div class="m3-card p-5 space-y-3 text-sm max-w-xl mx-auto">
@@ -696,7 +719,7 @@
     </div>
   </div>
 
-  <!-- MODAL PRODUK -->
+  <!-- MODAL PRODUK (MULTI-SATUAN) -->
   <div id="modalProduk" class="fixed inset-0 bg-black/55 hidden items-center justify-center z-40 p-4 no-print">
     <div class="m3-card rounded-[28px] shadow-2xl w-full max-w-md p-5 space-y-3 text-sm max-h-[90vh] overflow-y-auto">
       <h3 id="modalProdukTitle" class="font-bold text-base">Tambah Produk</h3>
@@ -716,36 +739,61 @@
           <input id="prodKode" type="text" class="m3-input px-3 py-1.5" />
         </div>
         <div>
-          <label class="block text-xs text-muted font-medium mb-1">Stok</label>
-          <input id="prodStok" type="number" inputmode="numeric" class="m3-input px-3 py-1.5" />
+          <label class="block text-xs text-muted font-medium mb-1">Kategori Barang</label>
+          <input id="prodKategori" type="text" placeholder="Minyak / Beras" class="m3-input px-3 py-1.5" />
         </div>
         <div class="col-span-2">
           <label class="block text-xs text-muted font-medium mb-1">Nama Produk *</label>
           <input id="prodNama" type="text" class="m3-input px-3 py-1.5" />
         </div>
+
         <div>
-          <label class="block text-xs text-muted font-medium mb-1">Kategori</label>
-          <input id="prodKategori" type="text" placeholder="Beras / Minyak" class="m3-input px-3 py-1.5" />
+          <label class="block text-xs text-muted font-medium mb-1">Satuan Ecer *</label>
+          <select id="prodSatuanEcer" onchange="updateLabelModal()" class="m3-input px-2.5 py-1.5"></select>
         </div>
         <div>
-          <label class="block text-xs text-muted font-medium mb-1">Satuan</label>
-          <input id="prodSatuan" type="text" placeholder="pcs / kg / sak" class="m3-input px-3 py-1.5" />
-        </div>
-        <div class="col-span-2">
-          <label class="block text-xs text-muted font-medium mb-1">Harga Beli / Modal (Rp)</label>
-          <input id="prodBeli" type="number" inputmode="numeric" class="m3-input px-3 py-1.5" />
-        </div>
-        <div>
-          <label class="block text-xs text-muted font-medium mb-1">Harga Ecer (Rp) *</label>
+          <label class="block text-xs text-muted font-medium mb-1">Harga Jual Ecer (Rp) *</label>
           <input id="prodEcer" type="number" inputmode="numeric" class="m3-input px-3 py-1.5" />
         </div>
-        <div>
-          <label class="block text-xs text-muted font-medium mb-1">Harga Grosir (Rp)</label>
-          <input id="prodGrosir" type="number" inputmode="numeric" placeholder="0 = tidak ada" class="m3-input px-3 py-1.5" />
+
+        <!-- Toggle Multi-Satuan / Grosir -->
+        <div class="col-span-2 m3-card-tonal p-3 space-y-2.5">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-xs font-bold">Punya Satuan Grosir / Kemasan?</span>
+            <input id="prodPunyaGrosir" type="checkbox" onchange="toggleBoxGrosir()" class="w-4 h-4 accent-[#006A60]" />
+          </label>
+          <div id="boxGrosirFields" class="hidden grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-muted font-medium mb-1">Satuan Grosir</label>
+              <select id="prodSatuanGrosir" onchange="updateLabelModal()" class="m3-input px-2.5 py-1.5 text-xs"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-muted font-medium mb-1">Isi per Grosir</label>
+              <input id="prodIsiGrosir" type="number" inputmode="numeric" min="2" placeholder="Misal: 6" oninput="updateInfoModalKonversi()" class="m3-input px-2.5 py-1.5 text-xs" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[11px] text-muted font-medium mb-1">Harga Jual Grosir (per <span id="lblJualGrosir">Grosir</span>)</label>
+              <input id="prodGrosir" type="number" inputmode="numeric" placeholder="Misal: 250000" class="m3-input px-3 py-1.5 text-xs" />
+            </div>
+          </div>
         </div>
+
+        <!-- Harga Beli / Modal (pilih input per Ecer atau per Grosir) -->
+        <div class="col-span-2 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs text-muted font-medium">Harga Beli / Modal (Rp)</label>
+            <select id="prodModalMode" onchange="updateInfoModalKonversi()" class="m3-input px-2 py-1 text-[11px] w-auto">
+              <option value="ecer">Per Ecer</option>
+              <option value="grosir">Per Grosir</option>
+            </select>
+          </div>
+          <input id="prodBeli" type="number" inputmode="numeric" oninput="updateInfoModalKonversi()" class="m3-input px-3 py-1.5" />
+          <p id="txtModalKonversi" class="text-[10px] text-muted"></p>
+        </div>
+
         <div class="col-span-2">
-          <label class="block text-xs text-muted font-medium mb-1">Minimal Qty untuk Harga Grosir</label>
-          <input id="prodMinGrosir" type="number" inputmode="numeric" placeholder="Misal: 5 (0 = hanya ecer)" class="m3-input px-3 py-1.5" />
+          <label class="block text-xs text-muted font-medium mb-1">Total Stok (<span id="lblStokSatuan">satuan ecer</span>)</label>
+          <input id="prodStok" type="number" inputmode="numeric" class="m3-input px-3 py-1.5" />
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
@@ -757,16 +805,27 @@
 
   <!-- MODAL STRUK PROFESIONAL -->
   <div id="modalStruk" class="fixed inset-0 bg-black/65 hidden items-center justify-center z-50 p-4">
-    <div class="m3-card rounded-[28px] shadow-2xl w-full max-w-xs p-5 space-y-3">
+    <div class="m3-card rounded-[28px] shadow-2xl w-full max-w-xs p-5 space-y-3 max-h-[92vh] overflow-y-auto">
       <div id="strukPrintArea" class="text-[11px] font-mono text-black bg-white p-3.5 border border-dashed border-slate-300 rounded-2xl"></div>
-      <div class="flex gap-2 no-print">
-        <button onclick="kirimStrukWaMe()" class="flex-1 py-2.5 rounded-full text-xs bg-emerald-600 text-white font-semibold flex items-center justify-center gap-1">
-          <span class="material-symbols-rounded text-base">send</span>WA
+      <div class="grid grid-cols-2 gap-2 no-print">
+        <button id="btnShareWaPng" onclick="shareStrukFile('png')" class="py-2.5 rounded-full text-xs bg-emerald-600 text-white font-semibold flex items-center justify-center gap-1">
+          <span class="material-symbols-rounded text-base">image</span>WA Foto
         </button>
+        <button id="btnShareWaPdf" onclick="shareStrukFile('pdf')" class="py-2.5 rounded-full text-xs bg-teal-700 text-white font-semibold flex items-center justify-center gap-1">
+          <span class="material-symbols-rounded text-base">picture_as_pdf</span>WA PDF
+        </button>
+        <button onclick="downloadStrukFile('png')" class="m3-btn-tonal py-2 text-xs font-semibold flex items-center justify-center gap-1">
+          <span class="material-symbols-rounded text-base">download</span>PNG
+        </button>
+        <button onclick="downloadStrukFile('pdf')" class="m3-btn-tonal py-2 text-xs font-semibold flex items-center justify-center gap-1">
+          <span class="material-symbols-rounded text-base">download</span>PDF
+        </button>
+      </div>
+      <div class="flex gap-2 no-print">
         <button onclick="window.print()" class="m3-btn-filled flex-1 py-2.5 text-xs font-semibold flex items-center justify-center gap-1">
           <span class="material-symbols-rounded text-base">print</span>Cetak
         </button>
-        <button onclick="tutupModalStruk()" class="m3-btn-tonal px-3.5 py-2.5 text-xs font-semibold">Tutup</button>
+        <button onclick="tutupModalStruk()" class="m3-btn-tonal px-4 py-2.5 text-xs font-semibold">Tutup</button>
       </div>
     </div>
   </div>
@@ -944,7 +1003,61 @@
       document.getElementById('cfgWaOwner').value = pengaturan.waNomorOwner || '';
       document.getElementById('cfgWaUser').value = pengaturan.waBasicUser || '';
       document.getElementById('cfgWaDevice').value = pengaturan.waDeviceId || '';
+      document.getElementById('cfgBankNama').value = pengaturan.bankNama || 'BCA';
+      document.getElementById('cfgBankNorek').value = pengaturan.bankNorek || '';
+      document.getElementById('cfgBankAtasNama').value = pengaturan.bankAtasNama || '';
       document.getElementById('cfgApiUrlEdit').value = getApiUrl();
+      renderSatuanChips();
+    }
+
+    function getDaftarSatuan() {
+      const list = Array.isArray(pengaturan.daftarSatuan) && pengaturan.daftarSatuan.length > 0
+        ? pengaturan.daftarSatuan
+        : ['Pcs', 'Botol', 'Bks', 'Kg', 'Gram', 'Liter', 'Pack', 'Renceng', 'Slop', 'Dus', 'Karton', 'Sak', 'Bal'];
+      return list;
+    }
+
+    function renderSatuanChips() {
+      const el = document.getElementById('listSatuanChips');
+      if (!el) return;
+      el.innerHTML = getDaftarSatuan().map(s => `
+        <span class="m3-card-tonal px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5">
+          ${esc(s)}
+          <button type="button" onclick="hapusSatuan('${esc(s)}')" class="text-muted hover:text-red-500 font-bold">×</button>
+        </span>`).join('');
+    }
+
+    async function tambahSatuan() {
+      const val = document.getElementById('inputSatuanBaru').value.trim();
+      if (!val) return;
+      const list = getDaftarSatuan().slice();
+      if (list.some(s => s.toLowerCase() === val.toLowerCase())) return showToast('Satuan sudah ada!', true);
+      list.push(val);
+      showLoading('Menyimpan satuan...');
+      try {
+        const res = await callApi('simpanSatuan', { daftarSatuan: list });
+        hideLoading();
+        if (!res.ok) return showToast(res.message, true);
+        pengaturan = res.pengaturan;
+        document.getElementById('inputSatuanBaru').value = '';
+        renderSatuanChips();
+        showToast('Satuan ditambahkan!');
+      } catch (e) { hideLoading(); showToast(e.message, true); }
+    }
+
+    async function hapusSatuan(nama) {
+      const list = getDaftarSatuan().filter(s => s !== nama);
+      if (list.length === 0) return showToast('Minimal 1 satuan harus ada!', true);
+      if (!confirm(`Hapus satuan "${nama}" dari daftar?`)) return;
+      showLoading('Menghapus satuan...');
+      try {
+        const res = await callApi('simpanSatuan', { daftarSatuan: list });
+        hideLoading();
+        if (!res.ok) return showToast(res.message, true);
+        pengaturan = res.pengaturan;
+        renderSatuanChips();
+        showToast('Satuan dihapus!');
+      } catch (e) { hideLoading(); showToast(e.message, true); }
     }
 
     function populateKategori() {
@@ -956,10 +1069,14 @@
       sel.value = cur;
     }
 
-    // KASIR AUTO-GROSIR
-    function hitungHargaItem(p, qty) {
-      const isGrosir = (p.minGrosir > 0 && p.hargaGrosir > 0 && qty >= p.minGrosir);
-      return { tipeHarga: isGrosir ? 'Grosir' : 'Ecer', hargaSatuan: isGrosir ? p.hargaGrosir : p.hargaEcer };
+    // KASIR MULTI-SATUAN
+    function formatStokInfo(p) {
+      if (p.isiGrosir > 1 && p.satuanGrosir) {
+        const jmlG = Math.floor(p.stok / p.isiGrosir);
+        const sisa = p.stok % p.isiGrosir;
+        return jmlG > 0 ? `${jmlG} ${p.satuanGrosir}${sisa > 0 ? ' +' + sisa : ''}` : `${p.stok} ${p.satuanEcer}`;
+      }
+      return `${p.stok} ${p.satuanEcer}`;
     }
 
     function renderKasirProduk() {
@@ -976,22 +1093,31 @@
       }
       grid.innerHTML = list.map(p => {
         const habis = p.stok <= 0;
-        const infoGrosir = (p.minGrosir > 0 && p.hargaGrosir > 0) ? `≥${p.minGrosir} ${esc(p.satuan)}: ${rp(p.hargaGrosir)}` : 'Harga ecer';
+        const punyaGrosir = p.isiGrosir > 1 && p.hargaGrosir > 0 && p.satuanGrosir;
+        const btnGrosir = punyaGrosir
+          ? `<button type="button" onclick="tambahKeCart('${esc(p.kode)}', 'Grosir')" ${p.stok < p.isiGrosir ? 'disabled' : ''}
+               class="flex-1 py-1.5 rounded-full text-[10px] font-bold badge-grosir truncate ${p.stok < p.isiGrosir ? 'opacity-40' : ''}">
+               ${esc(p.satuanGrosir)} ${rp(p.hargaGrosir).replace('Rp ','')}
+             </button>` : '';
         return `
-          <button onclick="tambahKeCart('${esc(p.kode)}')" ${habis ? 'disabled' : ''}
-            class="m3-card text-left p-3 min-w-0 active:scale-[0.97] transition flex flex-col justify-between ${habis ? 'opacity-45' : ''}">
-            <div>
+          <div class="m3-card p-3 min-w-0 flex flex-col justify-between gap-2 ${habis ? 'opacity-45' : ''}">
+            <div onclick="tambahKeCart('${esc(p.kode)}', 'Ecer')" class="cursor-pointer">
               <div class="flex justify-between items-center gap-1 text-[10px]">
                 <span class="px-2 py-0.5 rounded-full truncate" style="background: var(--md-surface-low);">${esc(p.kategori)}</span>
                 <span class="font-bold px-1.5 py-0.5 rounded-full shrink-0" style="${p.stok <= 5 ? 'background: var(--md-error-container); color: var(--md-on-error-container);' : ''}">${p.stok}</span>
               </div>
               <p class="font-semibold text-xs sm:text-sm mt-2 line-clamp-2">${esc(p.nama)}</p>
+              <p class="font-bold text-xs sm:text-sm mt-1" style="color: var(--md-primary);">${rp(p.hargaEcer)} <span class="text-[10px] font-normal text-muted">/${esc(p.satuanEcer)}</span></p>
+              ${punyaGrosir ? `<p class="text-[10px] text-muted truncate">1 ${esc(p.satuanGrosir)} = ${p.isiGrosir} ${esc(p.satuanEcer)}</p>` : ''}
             </div>
-            <div class="mt-2.5">
-              <p class="font-bold text-xs sm:text-sm" style="color: var(--md-primary);">${rp(p.hargaEcer)} <span class="text-[10px] font-normal text-muted">/${esc(p.satuan)}</span></p>
-              <p class="text-[10px] text-muted truncate">${infoGrosir}</p>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="tambahKeCart('${esc(p.kode)}', 'Ecer')" ${habis ? 'disabled' : ''}
+                class="flex-1 py-1.5 rounded-full text-[10px] font-bold badge-ecer truncate">
+                + ${esc(p.satuanEcer)}
+              </button>
+              ${btnGrosir}
             </div>
-          </button>`;
+          </div>`;
       }).join('');
     }
 
@@ -1089,41 +1215,51 @@
       }
     }
 
-    function tambahKeCart(kode) {
+    function stokTerpakaiEcer(kode) {
+      return cart.filter(c => c.kode === kode).reduce((s, c) => s + (c.qty * (c.tipeHarga === 'Grosir' ? c.isiGrosir : 1)), 0);
+    }
+
+    function tambahKeCart(kode, tipeHarga = 'Ecer') {
       const p = allProduk.find(x => x.kode === kode);
       if (!p || p.stok <= 0) return showToast('Stok habis!', true);
-      const ex = cart.find(c => c.kode === kode);
+      const isGrosir = tipeHarga === 'Grosir' && p.isiGrosir > 1 && p.hargaGrosir > 0;
+      const tipe = isGrosir ? 'Grosir' : 'Ecer';
+      const butuh = isGrosir ? p.isiGrosir : 1;
+      if (stokTerpakaiEcer(kode) + butuh > p.stok) {
+        return showToast(`Stok tidak cukup! Sisa ${p.stok} ${p.satuanEcer}`, true);
+      }
+      const key = kode + '|' + tipe;
+      const ex = cart.find(c => c.key === key);
       if (ex) {
-        if (ex.qty + 1 > p.stok) return showToast('Stok maksimal ' + p.stok, true);
         ex.qty++;
-        const h = hitungHargaItem(p, ex.qty);
-        ex.tipeHarga = h.tipeHarga;
-        ex.hargaSatuan = h.hargaSatuan;
       } else {
-        const h = hitungHargaItem(p, 1);
         cart.push({
-          kode: p.kode, nama: p.nama, satuan: p.satuan, qty: 1,
-          tipeHarga: h.tipeHarga, hargaSatuan: h.hargaSatuan,
-          minGrosir: p.minGrosir, hargaGrosir: p.hargaGrosir
+          key, kode: p.kode, nama: p.nama, tipeHarga: tipe,
+          satuan: isGrosir ? p.satuanGrosir : p.satuanEcer,
+          hargaSatuan: isGrosir ? p.hargaGrosir : p.hargaEcer,
+          isiGrosir: isGrosir ? p.isiGrosir : 1,
+          qty: 1
         });
       }
       renderCart();
     }
 
-    function ubahQty(kode, delta) {
-      const idx = cart.findIndex(c => c.kode === kode);
+    function ubahQty(key, delta) {
+      const idx = cart.findIndex(c => c.key === key);
       if (idx === -1) return;
-      const p = allProduk.find(x => x.kode === kode);
-      const baru = cart[idx].qty + delta;
-      if (baru <= 0) cart.splice(idx, 1);
-      else if (p && baru > p.stok) return showToast('Stok maksimal ' + p.stok, true);
-      else {
-        cart[idx].qty = baru;
-        if (p) {
-          const h = hitungHargaItem(p, baru);
-          cart[idx].tipeHarga = h.tipeHarga;
-          cart[idx].hargaSatuan = h.hargaSatuan;
+      const item = cart[idx];
+      const p = allProduk.find(x => x.kode === item.kode);
+      const baru = item.qty + delta;
+      if (baru <= 0) {
+        cart.splice(idx, 1);
+      } else if (delta > 0 && p) {
+        const butuh = item.tipeHarga === 'Grosir' ? item.isiGrosir : 1;
+        if (stokTerpakaiEcer(item.kode) + butuh > p.stok) {
+          return showToast(`Stok maksimal ${p.stok} ${p.satuanEcer}`, true);
         }
+        item.qty = baru;
+      } else {
+        item.qty = baru;
       }
       renderCart();
     }
@@ -1167,26 +1303,21 @@
       if (cart.length === 0) {
         el.innerHTML = '<p class="text-xs text-muted text-center py-5">Belum ada barang di keranjang</p>';
       } else {
-        el.innerHTML = cart.map(c => {
-          const hint = (c.tipeHarga === 'Ecer' && c.minGrosir > 0 && c.hargaGrosir > 0)
-            ? `<div class="text-[10px] text-muted">Tambah ${c.minGrosir - c.qty} lagi jadi grosir (${rp(c.hargaGrosir)})</div>` : '';
-          return `
-            <div class="m3-card-tonal p-2.5 space-y-1">
-              <div class="flex justify-between items-start gap-2">
-                <p class="text-xs font-semibold leading-tight flex-1 min-w-0">${esc(c.nama)}</p>
-                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${c.tipeHarga === 'Grosir' ? 'badge-grosir' : 'badge-ecer'}">${c.tipeHarga}</span>
+        el.innerHTML = cart.map(c => `
+          <div class="m3-card-tonal p-2.5 space-y-1">
+            <div class="flex justify-between items-start gap-2">
+              <p class="text-xs font-semibold leading-tight flex-1 min-w-0">${esc(c.nama)}</p>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${c.tipeHarga === 'Grosir' ? 'badge-grosir' : 'badge-ecer'}">${esc(c.satuan)}</span>
+            </div>
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-[11px] text-muted">${rp(c.hargaSatuan)} × ${c.qty} = <b style="color: var(--md-on-surface);">${rp(c.hargaSatuan * c.qty)}</b></span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="ubahQty('${esc(c.key)}', -1)" class="m3-btn-tonal w-6 h-6 font-bold text-xs flex items-center justify-center">-</button>
+                <span class="w-5 text-center text-xs font-bold">${c.qty}</span>
+                <button onclick="ubahQty('${esc(c.key)}', 1)" class="m3-btn-tonal w-6 h-6 font-bold text-xs flex items-center justify-center">+</button>
               </div>
-              <div class="flex justify-between items-center gap-2">
-                <span class="text-[11px] text-muted">${rp(c.hargaSatuan)} × ${c.qty} = <b style="color: var(--md-on-surface);">${rp(c.hargaSatuan * c.qty)}</b></span>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button onclick="ubahQty('${esc(c.kode)}', -1)" class="m3-btn-tonal w-6 h-6 font-bold text-xs flex items-center justify-center">-</button>
-                  <span class="w-5 text-center text-xs font-bold">${c.qty}</span>
-                  <button onclick="ubahQty('${esc(c.kode)}', 1)" class="m3-btn-tonal w-6 h-6 font-bold text-xs flex items-center justify-center">+</button>
-                </div>
-              </div>
-              ${hint}
-            </div>`;
-        }).join('');
+            </div>
+          </div>`).join('');
       }
       hitungTotal();
     }
@@ -1226,7 +1357,7 @@
         .map(p => ({ jenis: p.jenis, nama: p.nama.trim() || (p.jenis === 'diskon' ? 'Diskon' : 'Biaya'), nominal: p.nominal }));
 
       const payload = {
-        items: cart.map(c => ({ kode: c.kode, qty: c.qty })),
+        items: cart.map(c => ({ kode: c.kode, qty: c.qty, tipeHarga: c.tipeHarga })),
         penyesuaian: penyValid,
         bayar: info.bayar,
         metode: info.metode,
@@ -1300,6 +1431,11 @@
           </div>
           ${statusBayar}
         </div>
+        ${pengaturan.bankNorek ? `
+        <div class="text-center text-[10px] border-b border-dashed border-black pb-2 mb-2">
+          <div class="font-bold">Transfer: ${esc(pengaturan.bankNama || 'BCA')} ${esc(pengaturan.bankNorek)}</div>
+          <div>a.n. ${esc(pengaturan.bankAtasNama || '')}</div>
+        </div>` : ''}
         <div class="text-center text-[10px] space-y-0.5">
           <div class="font-semibold">${esc(pengaturan.footerStruk)}</div>
           <div class="text-[9px] text-slate-600">Barang yang sudah dibeli tidak dapat ditukar kecuali cacat/kadaluarsa.</div>
@@ -1327,19 +1463,155 @@
       lines.push(`*TOTAL: ${rp(t.totalAkhir ?? t.total)}*`, `Metode: ${t.metode}`);
       if (t.metode === 'Kasbon') lines.push(`STATUS: *BELUM LUNAS*`);
       else lines.push(`Bayar: ${rp(t.bayar)} | Kembali: ${rp(t.kembalian)}`);
+      if (pengaturan.bankNorek) lines.push('', `Transfer: ${pengaturan.bankNama || 'BCA'} ${pengaturan.bankNorek}`, `a.n. ${pengaturan.bankAtasNama || ''}`);
       lines.push('', pengaturan.footerStruk || '');
       window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
     }
+    // EXPORT & SHARE STRUK SEBAGAI FOTO (PNG) ATAU PDF (100% DI BROWSER, TANPA UBAH CODE.GS)
+    async function buatCanvasStruk() {
+      const el = document.getElementById('strukPrintArea');
+      if (!el || typeof html2canvas === 'undefined') {
+        throw new Error('Library pembuat gambar belum termuat. Cek koneksi internet.');
+      }
+      return await html2canvas(el, {
+        scale: 3,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+        logging: false
+      });
+    }
+
+    async function buatFileStruk(format) {
+      const canvas = await buatCanvasStruk();
+      const idFile = (lastStrukData && lastStrukData.idTrx) ? lastStrukData.idTrx : ('struk-' + Date.now());
+      const fileName = `Struk-${idFile}.${format}`;
+
+      if (format === 'pdf') {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          throw new Error('Library PDF belum termuat. Cek koneksi internet.');
+        }
+        const { jsPDF } = window.jspdf;
+        const pdfWidth = 58; // Lebar standar struk thermal 58mm
+        const margin = 2;
+        const imgWidth = pdfWidth - margin * 2;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        const pdfHeight = Math.max(80, imgHeight + margin * 2);
+        const doc = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: [pdfWidth, pdfHeight]
+        });
+        doc.addImage(canvas.toDataURL('image/png'), 'PNG', margin, margin, imgWidth, imgHeight);
+        const pdfBlob = doc.output('blob');
+        return { file: new File([pdfBlob], fileName, { type: 'application/pdf' }), blob: pdfBlob, fileName };
+      }
+
+      const pngBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1));
+      return { file: new File([pngBlob], fileName, { type: 'image/png' }), blob: pngBlob, fileName };
+    }
+
+    function unduhBlob(blob, fileName) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    async function downloadStrukFile(format) {
+      try {
+        showToast(`Membuat struk ${format.toUpperCase()}...`);
+        const { blob, fileName } = await buatFileStruk(format);
+        unduhBlob(blob, fileName);
+        showToast(`Struk ${fileName} berhasil diunduh.`);
+      } catch (err) {
+        showToast(err.message || 'Gagal mengunduh struk.', true);
+      }
+    }
+
+    async function shareStrukFile(format) {
+      try {
+        showToast(`Menyiapkan struk ${format.toUpperCase()}...`);
+        const { file, blob, fileName } = await buatFileStruk(format);
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: `Struk ${pengaturan.namaToko || 'Toko Sembako An-Nur'}`,
+            text: `Struk pembelian ${lastStrukData ? lastStrukData.idTrx : ''}`
+          });
+          return;
+        }
+        // Fallback otomatis untuk browser yang belum mendukung share file langsung (umumnya desktop)
+        unduhBlob(blob, fileName);
+        showToast(`Browser ini belum dukung share file langsung. Struk ${fileName} sudah diunduh, tinggal lampirkan di WA.`);
+      } catch (err) {
+        if (err && err.name === 'AbortError') return; // User batal share
+        showToast(err.message || 'Gagal membagikan struk.', true);
+      }
+    }
+
     function tutupModalStruk() {
       document.getElementById('modalStruk').classList.add('hidden');
       document.getElementById('modalStruk').classList.remove('flex');
     }
 
-    // PRODUK CRUD
+    // PRODUK CRUD (MULTI-SATUAN)
+    function isiDropdownSatuan(selId, selectedVal) {
+      const sel = document.getElementById(selId);
+      const list = getDaftarSatuan().slice();
+      if (selectedVal && !list.includes(selectedVal)) list.unshift(selectedVal);
+      sel.innerHTML = list.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+      if (selectedVal) sel.value = selectedVal;
+    }
+
+    function toggleBoxGrosir() {
+      const aktif = document.getElementById('prodPunyaGrosir').checked;
+      document.getElementById('boxGrosirFields').classList.toggle('hidden', !aktif);
+      updateLabelModal();
+    }
+
+    function updateLabelModal() {
+      const sEcer = document.getElementById('prodSatuanEcer').value || 'Ecer';
+      const sGrosir = document.getElementById('prodSatuanGrosir').value || 'Grosir';
+      const aktif = document.getElementById('prodPunyaGrosir').checked;
+      document.getElementById('lblStokSatuan').innerText = sEcer;
+      document.getElementById('lblJualGrosir').innerText = sGrosir;
+      const modeSel = document.getElementById('prodModalMode');
+      modeSel.options[0].text = 'Per ' + sEcer;
+      modeSel.options[1].text = 'Per ' + sGrosir;
+      modeSel.options[1].disabled = !aktif;
+      if (!aktif) modeSel.value = 'ecer';
+      updateInfoModalKonversi();
+    }
+
+    function updateInfoModalKonversi() {
+      const sEcer = document.getElementById('prodSatuanEcer').value || 'Ecer';
+      const sGrosir = document.getElementById('prodSatuanGrosir').value || 'Grosir';
+      const aktif = document.getElementById('prodPunyaGrosir').checked;
+      const isi = Number(document.getElementById('prodIsiGrosir').value) || 0;
+      const modal = Number(document.getElementById('prodBeli').value) || 0;
+      const mode = document.getElementById('prodModalMode').value;
+      const el = document.getElementById('txtModalKonversi');
+      if (aktif && isi > 1 && modal > 0) {
+        if (mode === 'grosir') {
+          el.innerText = `≈ ${rp(Math.round(modal / isi))} / ${sEcer} (disimpan otomatis)`;
+        } else {
+          el.innerText = `≈ ${rp(Math.round(modal * isi))} / ${sGrosir}`;
+        }
+      } else {
+        el.innerText = '';
+      }
+    }
+
     function renderTabelProduk() {
       const q = document.getElementById('searchProduk').value.toLowerCase().trim();
       const list = allProduk.filter(p => !q || p.nama.toLowerCase().includes(q) || p.kode.toLowerCase().includes(q));
-      document.getElementById('listProdukCards').innerHTML = list.map(p => `
+      document.getElementById('listProdukCards').innerHTML = list.map(p => {
+        const punyaG = p.isiGrosir > 1 && p.satuanGrosir && p.hargaGrosir > 0;
+        return `
         <div class="m3-card p-3.5 space-y-2 text-xs min-w-0">
           <div class="flex justify-between items-start gap-2">
             <div class="min-w-0">
@@ -1348,18 +1620,19 @@
             </div>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0"
               style="${p.stok <= 5 ? 'background: var(--md-error-container); color: var(--md-on-error-container);' : 'background: var(--md-secondary-container); color: var(--md-on-secondary-container);'}">
-              ${p.stok} ${esc(p.satuan)}
+              ${esc(formatStokInfo(p))}
             </span>
           </div>
           <div class="flex justify-between text-[11px] m3-card-tonal px-3 py-2 gap-2">
-            <span>Ecer: <b style="color: var(--md-primary);">${rp(p.hargaEcer)}</b></span>
-            <span class="text-right">${p.minGrosir > 0 && p.hargaGrosir > 0 ? `Grosir (≥${p.minGrosir}): <b>${rp(p.hargaGrosir)}</b>` : 'Tidak ada grosir'}</span>
+            <span>${esc(p.satuanEcer)}: <b style="color: var(--md-primary);">${rp(p.hargaEcer)}</b></span>
+            <span class="text-right">${punyaG ? `${esc(p.satuanGrosir)} (${p.isiGrosir}): <b>${rp(p.hargaGrosir)}</b>` : 'Satuan tunggal'}</span>
           </div>
           <div class="flex justify-end gap-2 pt-0.5">
             <button onclick="bukaModalProduk('${esc(p.kode)}')" class="m3-btn-tonal px-3 py-1 text-[11px] font-semibold">Edit</button>
             <button onclick="konfirmasiHapus('${esc(p.kode)}')" class="px-3 py-1 rounded-full text-[11px] font-semibold" style="color: var(--md-error);">Hapus</button>
           </div>
-        </div>`).join('');
+        </div>`;
+      }).join('');
     }
 
     function bukaModalProduk(kode) {
@@ -1373,15 +1646,24 @@
         document.getElementById('prodBarcode').value = p.barcode;
         document.getElementById('prodNama').value = p.nama;
         document.getElementById('prodKategori').value = p.kategori;
-        document.getElementById('prodSatuan').value = p.satuan;
-        document.getElementById('prodBeli').value = p.hargaBeli;
+        isiDropdownSatuan('prodSatuanEcer', p.satuanEcer || 'Pcs');
+        isiDropdownSatuan('prodSatuanGrosir', p.satuanGrosir || 'Slop');
+        const punyaG = p.isiGrosir > 1;
+        document.getElementById('prodPunyaGrosir').checked = punyaG;
+        document.getElementById('prodIsiGrosir').value = punyaG ? p.isiGrosir : '';
+        document.getElementById('prodGrosir').value = punyaG ? p.hargaGrosir : '';
         document.getElementById('prodEcer').value = p.hargaEcer;
-        document.getElementById('prodGrosir').value = p.hargaGrosir;
-        document.getElementById('prodMinGrosir').value = p.minGrosir;
+        document.getElementById('prodModalMode').value = 'ecer';
+        document.getElementById('prodBeli').value = Math.round(p.hargaBeliEcer);
         document.getElementById('prodStok').value = p.stok;
       } else {
-        ['prodKode','prodBarcode','prodNama','prodKategori','prodSatuan','prodBeli','prodEcer','prodGrosir','prodMinGrosir','prodStok'].forEach(id => document.getElementById(id).value = '');
+        ['prodKode','prodBarcode','prodNama','prodKategori','prodBeli','prodEcer','prodGrosir','prodIsiGrosir','prodStok'].forEach(id => document.getElementById(id).value = '');
+        isiDropdownSatuan('prodSatuanEcer', 'Pcs');
+        isiDropdownSatuan('prodSatuanGrosir', 'Slop');
+        document.getElementById('prodPunyaGrosir').checked = false;
+        document.getElementById('prodModalMode').value = 'ecer';
       }
+      toggleBoxGrosir();
       document.getElementById('modalProduk').classList.remove('hidden');
       document.getElementById('modalProduk').classList.add('flex');
     }
@@ -1395,17 +1677,28 @@
       const hargaEcer = Number(document.getElementById('prodEcer').value) || 0;
       if (!nama || hargaEcer <= 0) return showToast('Nama & harga ecer wajib diisi!', true);
 
+      const punyaG = document.getElementById('prodPunyaGrosir').checked;
+      const isiGrosir = punyaG ? Math.max(0, Number(document.getElementById('prodIsiGrosir').value) || 0) : 0;
+      if (punyaG && isiGrosir < 2) return showToast('Isi per grosir minimal 2!', true);
+
+      const modalInput = Number(document.getElementById('prodBeli').value) || 0;
+      const modalMode = document.getElementById('prodModalMode').value;
+      const hargaBeliEcer = (punyaG && modeIsGrosir(modalMode) && isiGrosir > 1)
+        ? (modalInput / isiGrosir)
+        : modalInput;
+
       const item = {
         isEdit: document.getElementById('prodIsEdit').value === 'true',
         kode: document.getElementById('prodKode').value.trim(),
         barcode: document.getElementById('prodBarcode').value.trim(),
         nama,
         kategori: document.getElementById('prodKategori').value.trim() || 'Umum',
-        satuan: document.getElementById('prodSatuan').value.trim() || 'pcs',
-        hargaBeli: Number(document.getElementById('prodBeli').value) || 0,
+        satuanEcer: document.getElementById('prodSatuanEcer').value || 'Pcs',
+        hargaBeliEcer,
         hargaEcer,
-        hargaGrosir: Number(document.getElementById('prodGrosir').value) || 0,
-        minGrosir: Math.max(0, Number(document.getElementById('prodMinGrosir').value) || 0),
+        satuanGrosir: punyaG ? document.getElementById('prodSatuanGrosir').value : '',
+        isiGrosir,
+        hargaGrosir: punyaG ? (Number(document.getElementById('prodGrosir').value) || 0) : 0,
         stok: Number(document.getElementById('prodStok').value) || 0
       };
 
@@ -1425,6 +1718,8 @@
         showToast(err.message, true);
       }
     }
+
+    function modeIsGrosir(m) { return m === 'grosir'; }
 
     async function konfirmasiHapus(kode) {
       if (!confirm('Hapus produk ' + kode + '?')) return;
@@ -1618,6 +1913,9 @@
         alamat: document.getElementById('cfgAlamat').value.trim(),
         telepon: document.getElementById('cfgTelepon').value.trim(),
         footerStruk: document.getElementById('cfgFooter').value.trim(),
+        bankNama: document.getElementById('cfgBankNama').value.trim(),
+        bankNorek: document.getElementById('cfgBankNorek').value.trim(),
+        bankAtasNama: document.getElementById('cfgBankAtasNama').value.trim(),
         waAktif: document.getElementById('cfgWaAktif').value,
         waApiUrl: document.getElementById('cfgWaUrl').value.trim(),
         waNomorOwner: document.getElementById('cfgWaOwner').value.trim(),

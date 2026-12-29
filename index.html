@@ -294,6 +294,9 @@
         <button onclick="switchTab('produk')" id="dnav-produk" class="dnav-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-muted flex items-center gap-1.5 transition">
           <span class="material-symbols-rounded text-lg">inventory_2</span>Produk
         </button>
+        <button onclick="switchTab('bisnis')" id="dnav-bisnis" class="dnav-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-muted flex items-center gap-1.5 transition">
+          <span class="material-symbols-rounded text-lg">account_balance</span>Bisnis
+        </button>
         <button onclick="switchTab('laporan')" id="dnav-laporan" class="dnav-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-muted flex items-center gap-1.5 transition">
           <span class="material-symbols-rounded text-lg">bar_chart</span>Laporan
         </button>
@@ -658,6 +661,148 @@
         <button onclick="simpanApiUrl()" class="m3-btn-tonal px-4 py-1.5 font-semibold">Simpan URL API</button>
       </div>
     </section>
+
+    <!-- VIEW BISNIS (MODUL V2: SUPPLIER, PEMBELIAN, UTANG/PIUTANG, STOK & BEBAN, AKUNTANSI) -->
+    <section id="view-bisnis" class="hidden max-w-5xl mx-auto space-y-4">
+      <div class="flex flex-wrap gap-2">
+        <button onclick="switchBisnisSub('supplier')" id="bsub-btn-supplier" class="m3-btn-filled px-3.5 py-2 text-xs font-semibold">Supplier</button>
+        <button onclick="switchBisnisSub('pembelian')" id="bsub-btn-pembelian" class="m3-btn-tonal px-3.5 py-2 text-xs font-semibold">Pembelian</button>
+        <button onclick="switchBisnisSub('utang')" id="bsub-btn-utang" class="m3-btn-tonal px-3.5 py-2 text-xs font-semibold">Utang / Piutang</button>
+        <button onclick="switchBisnisSub('stokbeban')" id="bsub-btn-stokbeban" class="m3-btn-tonal px-3.5 py-2 text-xs font-semibold">Stok & Beban</button>
+        <button onclick="switchBisnisSub('akuntansi')" id="bsub-btn-akuntansi" class="m3-btn-tonal px-3.5 py-2 text-xs font-semibold">Akuntansi</button>
+      </div>
+
+      <!-- SUB: SUPPLIER -->
+      <div id="bsub-supplier" class="space-y-4">
+        <div class="m3-card p-5 space-y-3">
+          <h3 class="font-bold text-sm">Tambah Supplier Baru</h3>
+          <div class="grid sm:grid-cols-2 gap-2.5 text-xs">
+            <input id="supNama" placeholder="Nama Supplier *" class="m3-input px-3 py-2" />
+            <input id="supTelp" placeholder="Telepon / WA" class="m3-input px-3 py-2" />
+            <input id="supAlamat" placeholder="Alamat" class="m3-input px-3 py-2" />
+            <input id="supTermin" type="number" placeholder="Termin Jatuh Tempo (hari)" value="0" class="m3-input px-3 py-2" />
+          </div>
+          <button onclick="simpanSupplierUI()" class="m3-btn-filled px-4 py-2 text-xs font-semibold">Simpan Supplier</button>
+        </div>
+        <div class="m3-card p-5 space-y-2">
+          <div class="flex justify-between items-center">
+            <h3 class="font-bold text-sm">Daftar Supplier</h3>
+            <button onclick="loadSuppliersUI()" class="m3-btn-tonal px-3 py-1 text-xs">Muat Ulang</button>
+          </div>
+          <div id="listSupplierUI" class="space-y-2 text-xs text-muted">Belum dimuat.</div>
+        </div>
+      </div>
+
+      <!-- SUB: PEMBELIAN -->
+      <div id="bsub-pembelian" class="hidden space-y-4">
+        <div class="m3-card p-5 space-y-3">
+          <h3 class="font-bold text-sm">Input Pembelian (PO)</h3>
+          <div class="grid sm:grid-cols-2 gap-2.5 text-xs">
+            <select id="poSupplier" class="m3-input px-3 py-2"><option value="">-- Pilih Supplier --</option></select>
+            <input id="poInvoice" placeholder="No. Invoice Supplier" class="m3-input px-3 py-2" />
+            <select id="poProduk" class="m3-input px-3 py-2"><option value="">-- Pilih Produk --</option></select>
+            <input id="poQty" type="number" min="1" placeholder="Qty Masuk" class="m3-input px-3 py-2" />
+            <input id="poFaktor" type="number" min="1" value="1" placeholder="Isi per Satuan (1 = ecer, 6 = slop)" class="m3-input px-3 py-2" />
+            <input id="poHarga" type="number" min="0" placeholder="Harga Beli per Satuan (Rp)" class="m3-input px-3 py-2" />
+            <input id="poDiskon" type="number" min="0" value="0" placeholder="Diskon Nota (Rp)" class="m3-input px-3 py-2" />
+            <input id="poBiaya" type="number" min="0" value="0" placeholder="Biaya Tambahan / Ongkir (Rp)" class="m3-input px-3 py-2" />
+            <select id="poMetode" class="m3-input px-3 py-2">
+              <option value="Tunai">Tunai</option>
+              <option value="Kredit">Kredit / Utang</option>
+            </select>
+            <input id="poBayarAwal" type="number" min="0" value="0" placeholder="Bayar Awal / DP (bila Kredit)" class="m3-input px-3 py-2" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="simpanPembelianUI('DRAFT')" class="m3-btn-tonal px-4 py-2 text-xs font-semibold">Simpan DRAFT</button>
+            <button onclick="simpanPembelianUI('POSTED')" class="m3-btn-filled px-4 py-2 text-xs font-semibold">Simpan & POSTING Stok</button>
+          </div>
+        </div>
+        <div class="m3-card p-5 space-y-2">
+          <div class="flex justify-between items-center">
+            <h3 class="font-bold text-sm">Histori Pembelian</h3>
+            <button onclick="loadPembelianUI()" class="m3-btn-tonal px-3 py-1 text-xs">Muat Ulang</button>
+          </div>
+          <div id="listPembelianUI" class="space-y-2 text-xs text-muted">Belum dimuat.</div>
+        </div>
+      </div>
+
+      <!-- SUB: UTANG / PIUTANG -->
+      <div id="bsub-utang" class="hidden space-y-4">
+        <div class="m3-card p-5 space-y-2">
+          <div class="flex justify-between items-center">
+            <h3 class="font-bold text-sm">Utang Supplier Belum Lunas</h3>
+            <button onclick="loadUtangPiutangUI()" class="m3-btn-tonal px-3 py-1 text-xs">Muat Ulang</button>
+          </div>
+          <div id="listUtangUI" class="space-y-2 text-xs text-muted">Belum dimuat.</div>
+        </div>
+        <div class="m3-card p-5 space-y-2">
+          <h3 class="font-bold text-sm">Piutang Pelanggan (Kasbon)</h3>
+          <div id="listPiutangUI" class="space-y-2 text-xs text-muted">Belum dimuat.</div>
+        </div>
+      </div>
+
+      <!-- SUB: STOK & BEBAN -->
+      <div id="bsub-stokbeban" class="hidden space-y-4">
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="m3-card p-5 space-y-3">
+            <h3 class="font-bold text-sm">Catat Beban Operasional</h3>
+            <div class="space-y-2 text-xs">
+              <select id="bebanAkun" class="m3-input px-3 py-2">
+                <option value="6101">6101 - Beban Gaji</option>
+                <option value="6102">6102 - Beban Listrik & Air</option>
+                <option value="6103">6103 - Beban Sewa</option>
+                <option value="6104">6104 - Beban Perlengkapan & Plastik</option>
+                <option value="6105">6105 - Beban Transportasi</option>
+                <option value="6199">6199 - Beban Lainnya</option>
+              </select>
+              <select id="bebanKas" class="m3-input px-3 py-2">
+                <option value="1101">1101 - Kas Tunai</option>
+                <option value="1102">1102 - Bank BCA</option>
+              </select>
+              <input id="bebanNominal" type="number" min="0" placeholder="Nominal (Rp) *" class="m3-input px-3 py-2" />
+              <input id="bebanPenerima" placeholder="Penerima" class="m3-input px-3 py-2" />
+              <input id="bebanKet" placeholder="Keterangan *" class="m3-input px-3 py-2" />
+              <button onclick="simpanBebanUI()" class="m3-btn-filled w-full py-2 font-semibold">Simpan Beban</button>
+            </div>
+          </div>
+          <div class="m3-card p-5 space-y-3">
+            <h3 class="font-bold text-sm">Catat Barang Rusak / Hilang</h3>
+            <div class="space-y-2 text-xs">
+              <select id="rusakProduk" class="m3-input px-3 py-2"><option value="">-- Pilih Produk --</option></select>
+              <input id="rusakQty" type="number" min="1" placeholder="Qty Rusak (satuan dasar)" class="m3-input px-3 py-2" />
+              <input id="rusakAlasan" placeholder="Alasan (kadaluarsa / bocor / hilang)" class="m3-input px-3 py-2" />
+              <button onclick="simpanRusakUI()" class="m3-btn-tonal w-full py-2 font-semibold">Catat Barang Rusak</button>
+            </div>
+          </div>
+        </div>
+        <div class="m3-card p-5 space-y-2">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <h3 class="font-bold text-sm">Kartu Stok Produk</h3>
+            <div class="flex gap-2">
+              <select id="kartuProdukSel" class="m3-input px-2.5 py-1 text-xs"><option value="">-- Pilih Produk --</option></select>
+              <button onclick="loadKartuStokUI()" class="m3-btn-tonal px-3 py-1 text-xs font-semibold">Lihat</button>
+            </div>
+          </div>
+          <div id="listKartuStokUI" class="space-y-1.5 text-xs text-muted">Pilih produk untuk melihat riwayat mutasi stok.</div>
+        </div>
+      </div>
+
+      <!-- SUB: AKUNTANSI -->
+      <div id="bsub-akuntansi" class="hidden space-y-4">
+        <div class="m3-card p-5 space-y-3">
+          <h3 class="font-bold text-sm">Laporan Akuntansi Double-Entry</h3>
+          <div class="flex flex-wrap gap-2 items-center text-xs">
+            <input id="accStart" type="date" class="m3-input px-3 py-1.5" style="width:auto;" />
+            <span class="text-muted">s/d</span>
+            <input id="accEnd" type="date" class="m3-input px-3 py-1.5" style="width:auto;" />
+            <button onclick="loadLabaRugiUI()" class="m3-btn-filled px-3 py-1.5 font-semibold">Laba Rugi</button>
+            <button onclick="loadNeracaUI()" class="m3-btn-tonal px-3 py-1.5 font-semibold">Neraca</button>
+            <button onclick="loadNeracaSaldoUI()" class="m3-btn-tonal px-3 py-1.5 font-semibold">Neraca Saldo</button>
+          </div>
+          <div id="hasilAkuntansiUI" class="text-xs text-muted pt-2">Pilih laporan di atas untuk menampilkan angka dari jurnal POSTED.</div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- FLOATING CART BAR (HP) -->
@@ -675,7 +820,7 @@
 
   <!-- FLOATING CAPSULE BOTTOM NAV (HP) -->
   <nav class="lg:hidden fixed bottom-3 left-3 right-3 z-30 no-print">
-    <div class="m3-glass-pill rounded-full grid grid-cols-4 py-1.5 text-[10px] text-muted">
+    <div class="m3-glass-pill rounded-full grid grid-cols-5 py-1.5 text-[10px] text-muted">
       <button onclick="switchTab('kasir')" id="bnav-kasir" class="flex flex-col items-center gap-0.5 nav-active">
         <span class="m3-nav-pill"><span class="material-symbols-rounded text-xl">point_of_sale</span></span>
         <span class="m3-nav-label">Kasir</span>
@@ -683,6 +828,10 @@
       <button onclick="switchTab('produk')" id="bnav-produk" class="flex flex-col items-center gap-0.5">
         <span class="m3-nav-pill"><span class="material-symbols-rounded text-xl">inventory_2</span></span>
         <span class="m3-nav-label">Produk</span>
+      </button>
+      <button onclick="switchTab('bisnis')" id="bnav-bisnis" class="flex flex-col items-center gap-0.5">
+        <span class="m3-nav-pill"><span class="material-symbols-rounded text-xl">account_balance</span></span>
+        <span class="m3-nav-label">Bisnis</span>
       </button>
       <button onclick="switchTab('laporan')" id="bnav-laporan" class="flex flex-col items-center gap-0.5">
         <span class="m3-nav-pill"><span class="material-symbols-rounded text-xl">bar_chart</span></span>
@@ -974,7 +1123,7 @@
     }
 
     function switchTab(tab) {
-      ['kasir', 'produk', 'laporan', 'pengaturan'].forEach(t => {
+      ['kasir', 'produk', 'bisnis', 'laporan', 'pengaturan'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         const bnav = document.getElementById('bnav-' + t);
         if (bnav) bnav.classList.toggle('nav-active', t === tab);
@@ -982,6 +1131,7 @@
         if (dnav) dnav.classList.toggle('dnav-active', t === tab);
       });
       document.getElementById('mobileCartBar').classList.toggle('hidden', tab !== 'kasir');
+      if (tab === 'bisnis') { populateBisnisDropdowns(); }
       if (tab === 'laporan' && laporanData.chartDaily) {
         setTimeout(() => renderChart(laporanData.chartDaily), 50);
       }
@@ -2009,6 +2159,305 @@
         hideLoading();
         showToast(err.message, true);
       }
+    }
+
+    // =========================================================================
+    // MODUL BISNIS V2 (SUPPLIER, PEMBELIAN, UTANG/PIUTANG, STOK/BEBAN, AKUNTANSI)
+    // =========================================================================
+    let cacheSuppliers = [];
+
+    function switchBisnisSub(sub) {
+      ['supplier', 'pembelian', 'utang', 'stokbeban', 'akuntansi'].forEach(s => {
+        document.getElementById('bsub-' + s).classList.toggle('hidden', s !== sub);
+        const btn = document.getElementById('bsub-btn-' + s);
+        if (btn) {
+          btn.className = (s === sub ? 'm3-btn-filled' : 'm3-btn-tonal') + ' px-3.5 py-2 text-xs font-semibold';
+        }
+      });
+      populateBisnisDropdowns();
+      if (sub === 'supplier') loadSuppliersUI();
+      if (sub === 'pembelian') loadPembelianUI();
+      if (sub === 'utang') loadUtangPiutangUI();
+    }
+
+    function populateBisnisDropdowns() {
+      const prodOpts = '<option value="">-- Pilih Produk --</option>' +
+        allProduk.map(p => `<option value="${esc(p.kode)}">${esc(p.nama)} (stok ${p.stok} ${esc(p.satuanEcer)})</option>`).join('');
+      ['poProduk', 'rusakProduk', 'kartuProdukSel'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { const cur = el.value; el.innerHTML = prodOpts; el.value = cur; }
+      });
+      const supEl = document.getElementById('poSupplier');
+      if (supEl && cacheSuppliers.length > 0) {
+        const cur = supEl.value;
+        supEl.innerHTML = '<option value="">-- Pilih Supplier --</option>' +
+          cacheSuppliers.map(s => `<option value="${esc(s.SupplierID)}">${esc(s.Nama)}</option>`).join('');
+        supEl.value = cur;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      const accStart = document.getElementById('accStart');
+      const accEnd = document.getElementById('accEnd');
+      if (accStart && !accStart.value) accStart.value = today.slice(0, 8) + '01';
+      if (accEnd && !accEnd.value) accEnd.value = today;
+    }
+
+    async function loadSuppliersUI() {
+      try {
+        const res = await callApi('supplierList');
+        if (!res.ok) return showToast(res.message, true);
+        cacheSuppliers = res.suppliers || [];
+        populateBisnisDropdowns();
+        const el = document.getElementById('listSupplierUI');
+        el.innerHTML = cacheSuppliers.length === 0
+          ? '<p>Belum ada supplier.</p>'
+          : cacheSuppliers.map(s => `<div class="m3-card-tonal p-3 flex justify-between items-center">
+              <div><div class="font-bold">${esc(s.Nama)}</div><div class="text-[11px] text-muted">${esc(s.Telepon || '-')} • ${esc(s.Alamat || '-')}</div></div>
+              <div class="text-right"><div class="text-[10px] text-muted">Saldo Hutang</div><div class="font-bold">${rp(s.SaldoHutang)}</div></div>
+            </div>`).join('');
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function simpanSupplierUI() {
+      const nama = document.getElementById('supNama').value.trim();
+      if (!nama) return showToast('Nama supplier wajib diisi.', true);
+      showLoading('Menyimpan supplier...');
+      try {
+        const res = await callApi('supplierSave', {
+          payload: {
+            nama,
+            telepon: document.getElementById('supTelp').value.trim(),
+            alamat: document.getElementById('supAlamat').value.trim(),
+            terminHari: Number(document.getElementById('supTermin').value) || 0
+          }
+        });
+        hideLoading();
+        if (!res.ok) return showToast(res.message, true);
+        ['supNama', 'supTelp', 'supAlamat'].forEach(id => document.getElementById(id).value = '');
+        showToast(res.message);
+        loadSuppliersUI();
+      } catch (e) { hideLoading(); showToast(e.message, true); }
+    }
+
+    async function simpanPembelianUI(statusTarget) {
+      const supplierId = document.getElementById('poSupplier').value;
+      const kodeProduk = document.getElementById('poProduk').value;
+      const qty = Number(document.getElementById('poQty').value) || 0;
+      const faktorKonversi = Math.max(1, Number(document.getElementById('poFaktor').value) || 1);
+      const hargaBeliSatuan = Number(document.getElementById('poHarga').value) || 0;
+      if (!supplierId || !kodeProduk || qty <= 0 || hargaBeliSatuan <= 0) {
+        return showToast('Lengkapi supplier, produk, qty, dan harga beli.', true);
+      }
+      const p = allProduk.find(x => x.kode === kodeProduk);
+      showLoading(statusTarget === 'POSTED' ? 'Memposting pembelian...' : 'Menyimpan draft...');
+      try {
+        const res = await callApi('pembelianCreate', {
+          payload: {
+            idempotencyKey: 'PO-' + Date.now(),
+            supplierId,
+            noInvoiceSupplier: document.getElementById('poInvoice').value.trim(),
+            diskon: Number(document.getElementById('poDiskon').value) || 0,
+            biayaTambahan: Number(document.getElementById('poBiaya').value) || 0,
+            metode: document.getElementById('poMetode').value,
+            bayarAwal: Number(document.getElementById('poBayarAwal').value) || 0,
+            status: statusTarget,
+            items: [{
+              kodeProduk,
+              nama: p ? p.nama : kodeProduk,
+              qty,
+              satuan: p ? p.satuanEcer : 'Pcs',
+              faktorKonversi,
+              hargaBeliSatuan
+            }]
+          }
+        });
+        hideLoading();
+        if (!res.ok) return showToast(res.message, true);
+        showToast(res.message);
+        ['poInvoice', 'poQty', 'poHarga', 'poDiskon', 'poBiaya', 'poBayarAwal'].forEach(id => document.getElementById(id).value = (id === 'poDiskon' || id === 'poBiaya' || id === 'poBayarAwal') ? '0' : '');
+        loadPembelianUI();
+        if (statusTarget === 'POSTED') muatDataAwal();
+      } catch (e) { hideLoading(); showToast(e.message, true); }
+    }
+
+    async function loadPembelianUI() {
+      try {
+        const res = await callApi('pembelianList');
+        if (!res.ok) return showToast(res.message, true);
+        const list = res.pembelian || [];
+        document.getElementById('listPembelianUI').innerHTML = list.length === 0
+          ? '<p>Belum ada histori pembelian.</p>'
+          : list.map(po => `<div class="m3-card-tonal p-3 flex flex-wrap justify-between items-center gap-2">
+              <div><div class="font-bold">${esc(po.SupplierNama)} <span class="text-[10px] px-2 py-0.5 rounded-full badge-ecer">${esc(po.Status)}</span></div>
+              <div class="text-[11px] text-muted">${esc(po.Tanggal)} • ${esc(po.NoInvoiceSupplier || po.PembelianID)} • ${esc(po.Metode)}</div></div>
+              <div class="flex items-center gap-2">
+                <div class="text-right"><div class="font-bold">${rp(po.Total)}</div><div class="text-[10px] text-muted">Sisa: ${rp(po.SisaHutang)}</div></div>
+                ${po.Status === 'DRAFT' ? `<button onclick="postingPembelianUI('${esc(po.PembelianID)}')" class="m3-btn-filled px-3 py-1 text-[10px] font-bold">Posting</button>` : ''}
+              </div>
+            </div>`).join('');
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function postingPembelianUI(id) {
+      if (!confirm('Posting pembelian ini? Stok & HPP Moving Average akan langsung diperbarui.')) return;
+      showLoading('Memposting...');
+      try {
+        const res = await callApi('pembelianPost', { pembelianId: id });
+        hideLoading();
+        if (!res.ok) return showToast(res.message, true);
+        showToast(res.message);
+        loadPembelianUI();
+        muatDataAwal();
+      } catch (e) { hideLoading(); showToast(e.message, true); }
+    }
+
+    async function loadUtangPiutangUI() {
+      try {
+        const [ap, ar] = await Promise.all([callApi('rptOutstandingPayables'), callApi('rptOutstandingReceivables')]);
+        document.getElementById('listUtangUI').innerHTML = (!ap.items || ap.items.length === 0)
+          ? '<p>Tidak ada utang supplier belum lunas.</p>'
+          : `<p class="font-bold mb-1">Total Utang: ${rp(ap.totalHutang)}</p>` + ap.items.map(p => `<div class="m3-card-tonal p-3 flex justify-between items-center gap-2">
+              <div><div class="font-bold">${esc(p.SupplierNama)}</div><div class="text-[11px] text-muted">${esc(p.PembelianID)} • Sisa ${rp(p.SisaHutang)}</div></div>
+              <button onclick="bayarUtangPrompt('${esc(p.PembelianID)}', ${Number(p.SisaHutang) || 0})" class="m3-btn-filled px-3 py-1.5 text-[10px] font-bold">Bayar</button>
+            </div>`).join('');
+        document.getElementById('listPiutangUI').innerHTML = (!ar.items || ar.items.length === 0)
+          ? '<p>Tidak ada piutang kasbon belum lunas.</p>'
+          : `<p class="font-bold mb-1">Total Piutang: ${rp(ar.totalPiutang)}</p>` + ar.items.map(t => `<div class="m3-card-tonal p-3 flex justify-between items-center gap-2">
+              <div><div class="font-bold">${esc(t.Pelanggan)}</div><div class="text-[11px] text-muted">${esc(t.ID_Transaksi)} • Sisa ${rp(t.SisaPiutang)}</div></div>
+              <button onclick="bayarPiutangPrompt('${esc(t.ID_Transaksi)}', ${Number(t.SisaPiutang) || 0})" class="m3-btn-filled px-3 py-1.5 text-[10px] font-bold">Terima</button>
+            </div>`).join('');
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function bayarUtangPrompt(pembelianId, maxNom) {
+      const val = prompt('Nominal bayar utang (Rp):', String(maxNom));
+      const nom = Number(val) || 0;
+      if (nom <= 0) return;
+      showLoading('Membayar utang...');
+      try {
+        const res = await callApi('payablePay', { payload: { pembelianId, nominal: nom, metodeKas: 'Tunai' } });
+        hideLoading();
+        if (!res.ok) return showToast(res.message, true);
+        showToast(res.message);
+        loadUtangPiutangUI();
+      } catch (e) { hideLoading(); showToast(e.message, true); }
+    }
+
+    async function bayarPiutangPrompt(idTrx, maxNom) {
+      const val = prompt('Nominal terima piutang (Rp):', String(maxNom));
+      const nom = Number(val) || 0;
+      if (nom <= 0) return;
+      showLoading('Mencatat pembayaran...');
+      try {
+        const res = await callApi('receivablePay', { payload: { idTrx, nominal: nom, metodeKas: 'Tunai' } });
+        hideLoading();
+        if (!res.ok) return showToast(res.message, true);
+        showToast(res.message);
+        loadUtangPiutangUI();
+      } catch (e) { hideLoading(); showToast(e.message, true); }
+    }
+
+    async function simpanBebanUI() {
+      const nominal = Number(document.getElementById('bebanNominal').value) || 0;
+      const keterangan = document.getElementById('bebanKet').value.trim();
+      if (nominal <= 0 || !keterangan) return showToast('Nominal & keterangan beban wajib diisi.', true);
+      showLoading('Menyimpan beban...');
+      try {
+        const res = await callApi('expenseCreate', {
+          payload: {
+            kodeAkunBeban: document.getElementById('bebanAkun').value,
+            kodeAkunBayar: document.getElementById('bebanKas').value,
+            nominal,
+            penerima: document.getElementById('bebanPenerima').value.trim(),
+            keterangan
+          }
+        });
+        hideLoading();
+        if (!res.ok) return showToast(res.message, true);
+        ['bebanNominal', 'bebanPenerima', 'bebanKet'].forEach(id => document.getElementById(id).value = '');
+        showToast(res.message);
+      } catch (e) { hideLoading(); showToast(e.message, true); }
+    }
+
+    async function simpanRusakUI() {
+      const kodeProduk = document.getElementById('rusakProduk').value;
+      const qtyDasar = Number(document.getElementById('rusakQty').value) || 0;
+      if (!kodeProduk || qtyDasar <= 0) return showToast('Pilih produk & isi qty rusak.', true);
+      showLoading('Mencatat barang rusak...');
+      try {
+        const res = await callApi('invCatatBarangRusak', {
+          payload: { kodeProduk, qtyDasar, alasan: document.getElementById('rusakAlasan').value.trim() }
+        });
+        hideLoading();
+        if (!res.ok) return showToast(res.message, true);
+        ['rusakQty', 'rusakAlasan'].forEach(id => document.getElementById(id).value = '');
+        showToast(res.message);
+        muatDataAwal();
+      } catch (e) { hideLoading(); showToast(e.message, true); }
+    }
+
+    async function loadKartuStokUI() {
+      const kodeProduk = document.getElementById('kartuProdukSel').value;
+      if (!kodeProduk) return showToast('Pilih produk terlebih dahulu.', true);
+      try {
+        const res = await callApi('invGetKartuStok', { kodeProduk });
+        if (!res.ok) return showToast(res.message, true);
+        const rows = (res.mutasi || []).slice().reverse();
+        document.getElementById('listKartuStokUI').innerHTML = rows.length === 0
+          ? '<p>Belum ada mutasi stok tercatat untuk produk ini.</p>'
+          : rows.map(m => `<div class="m3-card-tonal p-2.5 flex justify-between items-center text-[11px]">
+              <div><span class="font-bold">${esc(m.JenisMutasi)}</span> • ${esc(m.Tanggal)}<div class="text-muted">${esc(m.Keterangan)}</div></div>
+              <div class="text-right font-bold">${m.QtyMasukDasar > 0 ? '+' + m.QtyMasukDasar : '-' + m.QtyKeluarDasar}<div class="text-[10px] font-normal text-muted">Sisa: ${m.StokSesudah}</div></div>
+            </div>`).join('');
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function loadLabaRugiUI() {
+      const startDate = document.getElementById('accStart').value;
+      const endDate = document.getElementById('accEnd').value;
+      try {
+        const res = await callApi('rptIncomeStatement', { startDate, endDate });
+        if (!res.ok) return showToast(res.message, true);
+        document.getElementById('hasilAkuntansiUI').innerHTML = `
+          <div class="m3-card-tonal p-4 space-y-1.5">
+            <div class="font-bold text-sm mb-2">Laba Rugi (${esc(startDate)} s/d ${esc(endDate)})</div>
+            <div class="flex justify-between"><span>Penjualan Kotor</span><span>${rp(res.penjualanKotor)}</span></div>
+            <div class="flex justify-between"><span>Diskon & Retur</span><span>-${rp(res.diskonRetur)}</span></div>
+            <div class="flex justify-between"><span>Pendapatan Lain-lain</span><span>${rp(res.pendapatanLain)}</span></div>
+            <div class="flex justify-between font-bold border-t pt-1"><span>Penjualan Bersih</span><span>${rp(res.penjualanBersih)}</span></div>
+            <div class="flex justify-between"><span>Harga Pokok Penjualan (HPP)</span><span>-${rp(res.hpp)}</span></div>
+            <div class="flex justify-between font-bold"><span>Laba Kotor</span><span>${rp(res.labaKotor)}</span></div>
+            <div class="flex justify-between"><span>Beban Operasional</span><span>-${rp(res.bebanOperasional)}</span></div>
+            <div class="flex justify-between font-bold text-sm border-t pt-1.5" style="color: var(--md-primary);"><span>LABA BERSIH</span><span>${rp(res.labaBersih)}</span></div>
+          </div>`;
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function loadNeracaUI() {
+      const asOfDate = document.getElementById('accEnd').value;
+      try {
+        const res = await callApi('rptBalanceSheet', { asOfDate });
+        if (!res.ok) return showToast(res.message, true);
+        const listHtml = arr => arr.map(x => `<div class="flex justify-between"><span>${esc(x.namaAkun)}</span><span>${rp(x.saldo)}</span></div>`).join('');
+        document.getElementById('hasilAkuntansiUI').innerHTML = `
+          <div class="grid md:grid-cols-2 gap-3">
+            <div class="m3-card-tonal p-4 space-y-1"><div class="font-bold text-sm mb-1">ASET</div>${listHtml(res.aset)}<div class="flex justify-between font-bold border-t pt-1"><span>Total Aset</span><span>${rp(res.totalAset)}</span></div></div>
+            <div class="m3-card-tonal p-4 space-y-1"><div class="font-bold text-sm mb-1">LIABILITAS & EKUITAS</div>${listHtml(res.liabilitas)}${listHtml(res.ekuitas)}<div class="flex justify-between font-bold border-t pt-1"><span>Total Liabilitas + Ekuitas</span><span>${rp(res.totalLiabilitas + res.totalEkuitas)}</span></div></div>
+          </div>
+          <p class="mt-2 font-bold ${res.seimbang ? 'text-emerald-600' : 'text-red-500'}">Status: ${res.seimbang ? 'SEIMBANG (Aset = Liabilitas + Ekuitas)' : 'BELUM SEIMBANG'}</p>`;
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function loadNeracaSaldoUI() {
+      const startDate = document.getElementById('accStart').value;
+      const endDate = document.getElementById('accEnd').value;
+      try {
+        const res = await callApi('rptTrialBalance', { startDate, endDate });
+        if (!res.ok) return showToast(res.message, true);
+        const rows = res.rows.filter(r => r.debit !== 0 || r.kredit !== 0);
+        document.getElementById('hasilAkuntansiUI').innerHTML = rows.length === 0
+          ? '<p>Belum ada jurnal POSTED pada periode ini.</p>'
+          : `<div class="m3-card-tonal p-3 overflow-x-auto"><table class="w-full text-[11px]"><thead><tr class="border-b"><th class="text-left py-1">Akun</th><th class="text-right">Debit</th><th class="text-right">Kredit</th></tr></thead><tbody>${rows.map(r => `<tr class="border-b border-black/5"><td class="py-1">${esc(r.kodeAkun)} ${esc(r.namaAkun)}</td><td class="text-right">${rp(r.debit)}</td><td class="text-right">${rp(r.kredit)}</td></tr>`).join('')}</tbody><tfoot><tr class="font-bold"><td class="pt-1.5">TOTAL</td><td class="text-right pt-1.5">${rp(res.totalDebit)}</td><td class="text-right pt-1.5">${rp(res.totalKredit)}</td></tr></tfoot></table><p class="mt-2 font-bold ${res.seimbang ? 'text-emerald-600' : 'text-red-500'}">${res.seimbang ? 'SEIMBANG' : 'TIDAK SEIMBANG'}</p></div>`;
+      } catch (e) { showToast(e.message, true); }
     }
   </script>
 </body>

@@ -1071,12 +1071,15 @@
 
     // KASIR MULTI-SATUAN
     function formatStokInfo(p) {
-      if (p.isiGrosir > 1 && p.satuanGrosir) {
+      const satE = String(p.satuanEcer || 'Pcs').trim();
+      const satG = String(p.satuanGrosir || '').trim();
+      // Hanya pecah menjadi "X Slop + Y Botol" jika satuan kemasan BERBEDA dengan satuan ecer
+      if (p.isiGrosir > 1 && satG && satG.toLowerCase() !== satE.toLowerCase()) {
         const jmlG = Math.floor(p.stok / p.isiGrosir);
         const sisa = p.stok % p.isiGrosir;
-        return jmlG > 0 ? `${jmlG} ${p.satuanGrosir}${sisa > 0 ? ' +' + sisa : ''}` : `${p.stok} ${p.satuanEcer}`;
+        return jmlG > 0 ? `${jmlG} ${satG}${sisa > 0 ? ' +' + sisa + ' ' + satE : ''}` : `${p.stok} ${satE}`;
       }
-      return `${p.stok} ${p.satuanEcer}`;
+      return `${p.stok} ${satE}`;
     }
 
     function renderKasirProduk() {
@@ -1093,11 +1096,23 @@
       }
       grid.innerHTML = list.map(p => {
         const habis = p.stok <= 0;
-        const punyaGrosir = p.isiGrosir > 1 && p.hargaGrosir > 0 && p.satuanGrosir;
+        const satE = String(p.satuanEcer || 'Pcs').trim();
+        const satG = String(p.satuanGrosir || '').trim();
+        const punyaGrosir = p.isiGrosir > 1 && p.hargaGrosir > 0 && satG;
+        // Bedakan: Konversi Kemasan (Slop != Botol) vs Diskon Grosir Qty (Sak == sak / Kg == kg)
+        const isKonversiKemasan = punyaGrosir && satG.toLowerCase() !== satE.toLowerCase();
+        const infoGrosirText = !punyaGrosir ? '' : (
+          isKonversiKemasan
+            ? `1 ${esc(satG)} = ${p.isiGrosir} ${esc(satE)}`
+            : `Grosir min. ${p.isiGrosir} ${esc(satE)}`
+        );
+        const labelBtnGrosir = isKonversiKemasan
+          ? `${esc(satG)} ${rp(p.hargaGrosir).replace('Rp ','')}`
+          : `Grosir ${rp(p.hargaGrosir).replace('Rp ','')}`;
         const btnGrosir = punyaGrosir
           ? `<button type="button" onclick="tambahKeCart('${esc(p.kode)}', 'Grosir')" ${p.stok < p.isiGrosir ? 'disabled' : ''}
                class="flex-1 py-1.5 rounded-full text-[10px] font-bold badge-grosir truncate ${p.stok < p.isiGrosir ? 'opacity-40' : ''}">
-               ${esc(p.satuanGrosir)} ${rp(p.hargaGrosir).replace('Rp ','')}
+               ${labelBtnGrosir}
              </button>` : '';
         return `
           <div class="m3-card p-3 min-w-0 flex flex-col justify-between gap-2 ${habis ? 'opacity-45' : ''}">
@@ -1107,13 +1122,13 @@
                 <span class="font-bold px-1.5 py-0.5 rounded-full shrink-0" style="${p.stok <= 5 ? 'background: var(--md-error-container); color: var(--md-on-error-container);' : ''}">${p.stok}</span>
               </div>
               <p class="font-semibold text-xs sm:text-sm mt-2 line-clamp-2">${esc(p.nama)}</p>
-              <p class="font-bold text-xs sm:text-sm mt-1" style="color: var(--md-primary);">${rp(p.hargaEcer)} <span class="text-[10px] font-normal text-muted">/${esc(p.satuanEcer)}</span></p>
-              ${punyaGrosir ? `<p class="text-[10px] text-muted truncate">1 ${esc(p.satuanGrosir)} = ${p.isiGrosir} ${esc(p.satuanEcer)}</p>` : ''}
+              <p class="font-bold text-xs sm:text-sm mt-1" style="color: var(--md-primary);">${rp(p.hargaEcer)} <span class="text-[10px] font-normal text-muted">/${esc(satE)}</span></p>
+              ${infoGrosirText ? `<p class="text-[10px] text-muted truncate">${infoGrosirText}</p>` : ''}
             </div>
             <div class="flex gap-1.5">
               <button type="button" onclick="tambahKeCart('${esc(p.kode)}', 'Ecer')" ${habis ? 'disabled' : ''}
                 class="flex-1 py-1.5 rounded-full text-[10px] font-bold badge-ecer truncate">
-                + ${esc(p.satuanEcer)}
+                + ${esc(satE)}
               </button>
               ${btnGrosir}
             </div>
@@ -1222,26 +1237,47 @@
     function tambahKeCart(kode, tipeHarga = 'Ecer') {
       const p = allProduk.find(x => x.kode === kode);
       if (!p || p.stok <= 0) return showToast('Stok habis!', true);
-      const isGrosir = tipeHarga === 'Grosir' && p.isiGrosir > 1 && p.hargaGrosir > 0;
-      const tipe = isGrosir ? 'Grosir' : 'Ecer';
-      const butuh = isGrosir ? p.isiGrosir : 1;
+      const satE = String(p.satuanEcer || 'Pcs').trim();
+      const satG = String(p.satuanGrosir || '').trim();
+      const punyaGrosir = p.isiGrosir > 1 && p.hargaGrosir > 0 && satG;
+      const isTierQty = punyaGrosir && satG.toLowerCase() === satE.toLowerCase();
+      const isGrosirClick = tipeHarga === 'Grosir' && punyaGrosir;
+      const isKonversiKemasan = isGrosirClick && !isTierQty;
+
+      // Jika konversi kemasan (Slop != Botol): tambah 1 Slop (potong isiGrosir Botol), baris terpisah.
+      // Jika diskon grosir qty (Sak == sak / Kg == kg): SATU baris keranjang, qty otomatis naik/turun Ecer <-> Grosir!
+      const qtyTambah = (isGrosirClick && isTierQty) ? p.isiGrosir : 1;
+      const faktorStok = isKonversiKemasan ? p.isiGrosir : 1;
+      const butuh = qtyTambah * faktorStok;
       if (stokTerpakaiEcer(kode) + butuh > p.stok) {
-        return showToast(`Stok tidak cukup! Sisa ${p.stok} ${p.satuanEcer}`, true);
+        return showToast(`Stok tidak cukup! Sisa ${p.stok} ${satE}`, true);
       }
-      const key = kode + '|' + tipe;
-      const ex = cart.find(c => c.key === key);
+
+      const key = isTierQty ? (kode + '|Unit') : (kode + '|' + (isKonversiKemasan ? 'Grosir' : 'Ecer'));
+      let ex = cart.find(c => c.key === key);
       if (ex) {
-        ex.qty++;
+        ex.qty += qtyTambah;
       } else {
-        cart.push({
-          key, kode: p.kode, nama: p.nama, tipeHarga: tipe,
-          satuan: isGrosir ? p.satuanGrosir : p.satuanEcer,
-          hargaSatuan: isGrosir ? p.hargaGrosir : p.hargaEcer,
-          isiGrosir: isGrosir ? p.isiGrosir : 1,
-          qty: 1
-        });
+        ex = {
+          key, kode: p.kode, nama: p.nama,
+          tipeHarga: isKonversiKemasan ? 'Grosir' : 'Ecer',
+          satuan: isKonversiKemasan ? satG : satE,
+          hargaSatuan: isKonversiKemasan ? p.hargaGrosir : p.hargaEcer,
+          isiGrosir: faktorStok,
+          isTierQty,
+          qty: qtyTambah
+        };
+        cart.push(ex);
       }
+      if (isTierQty) syncTierQtyHarga(ex, p);
       renderCart();
+    }
+
+    function syncTierQtyHarga(item, p) {
+      if (!item || !p || !item.isTierQty) return;
+      const dapatGrosir = p.isiGrosir > 1 && p.hargaGrosir > 0 && item.qty >= p.isiGrosir;
+      item.tipeHarga = dapatGrosir ? 'Grosir' : 'Ecer';
+      item.hargaSatuan = dapatGrosir ? p.hargaGrosir : p.hargaEcer;
     }
 
     function ubahQty(key, delta) {
@@ -1253,7 +1289,7 @@
       if (baru <= 0) {
         cart.splice(idx, 1);
       } else if (delta > 0 && p) {
-        const butuh = item.tipeHarga === 'Grosir' ? item.isiGrosir : 1;
+        const butuh = item.isiGrosir || 1;
         if (stokTerpakaiEcer(item.kode) + butuh > p.stok) {
           return showToast(`Stok maksimal ${p.stok} ${p.satuanEcer}`, true);
         }
@@ -1261,6 +1297,7 @@
       } else {
         item.qty = baru;
       }
+      if (cart[idx] && p && cart[idx].isTierQty) syncTierQtyHarga(cart[idx], p);
       renderCart();
     }
 
@@ -1307,7 +1344,7 @@
           <div class="m3-card-tonal p-2.5 space-y-1">
             <div class="flex justify-between items-start gap-2">
               <p class="text-xs font-semibold leading-tight flex-1 min-w-0">${esc(c.nama)}</p>
-              <span class="text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${c.tipeHarga === 'Grosir' ? 'badge-grosir' : 'badge-ecer'}">${esc(c.satuan)}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${c.tipeHarga === 'Grosir' ? 'badge-grosir' : 'badge-ecer'}">${c.tipeHarga === 'Grosir' ? 'GROSIR' : 'ECER'} · ${esc(c.satuan)}</span>
             </div>
             <div class="flex justify-between items-center gap-2">
               <span class="text-[11px] text-muted">${rp(c.hargaSatuan)} × ${c.qty} = <b style="color: var(--md-on-surface);">${rp(c.hargaSatuan * c.qty)}</b></span>

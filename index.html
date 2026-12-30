@@ -1074,6 +1074,58 @@
   </div>
 
 
+
+  <!-- MODAL KONFIRMASI HITUNG ULANG LABA (MD3) -->
+  <div id="modalHitungUlang" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="m3-card rounded-[28px] w-full max-w-sm p-5 space-y-4 shadow-xl">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">
+          <span class="material-symbols-rounded text-xl">sync</span>
+        </div>
+        <div>
+          <h3 class="font-bold text-sm">Hitung Ulang Laba?</h3>
+          <p id="huModalDesc" class="text-xs text-muted mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex gap-2 justify-end pt-1">
+        <button onclick="tutupModalHitungUlang()" class="m3-btn-tonal px-4 py-2 rounded-full text-xs font-semibold">Batal</button>
+        <button onclick="eksekusiHitungUlangLaba()" class="m3-btn-filled px-5 py-2 rounded-full text-xs font-bold">Ya, Hitung Ulang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL INPUT BAYAR UTANG / PIUTANG (MD3) -->
+  <div id="modalBayarUP" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="m3-card rounded-[28px] w-full max-w-sm p-5 space-y-3.5 shadow-xl">
+      <div class="flex justify-between items-start gap-2">
+        <div>
+          <h3 id="upModalTitle" class="font-bold text-sm">Bayar Utang</h3>
+          <p id="upModalSub" class="text-[11px] text-muted"></p>
+        </div>
+        <button onclick="tutupModalBayarUP()" class="m3-btn-tonal w-8 h-8 flex items-center justify-center">
+          <span class="material-symbols-rounded text-base">close</span>
+        </button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <label class="text-[11px] font-semibold text-muted block mb-1">Nominal (Rp)</label>
+          <input id="upModalNominal" type="number" min="1" class="m3-input px-3.5 py-2.5 rounded-2xl w-full font-bold text-sm" />
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-muted block mb-1">Metode Pembayaran</label>
+          <select id="upModalMetode" class="m3-input px-3 py-2.5 rounded-2xl w-full">
+            <option value="Tunai">Kas Tunai</option>
+            <option value="BCA">Transfer / BCA</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="tutupModalBayarUP()" class="m3-btn-tonal flex-1 py-2.5 rounded-full text-xs font-semibold">Batal</button>
+        <button onclick="simpanBayarUP()" class="m3-btn-filled flex-1 py-2.5 rounded-full text-xs font-bold">Simpan</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL KOREKSI STOK CEPAT -->
   <div id="modalKoreksiStok" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div class="m3-card rounded-[28px] w-full max-w-sm p-5 space-y-3.5">
@@ -1146,7 +1198,7 @@
 
   <script>
     // Tempel URL Web App Google Apps Script kamu di sini (opsional, juga bisa diatur lewat tombol "Koneksi Server API")
-    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbw5hNnWHVK-mFSxi_6MlkrS9bZY7nxqrusXat5h1osJQTL9hNT0Lc1CI_EklU19fpcnsw/exec';
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycby9Yz8MN0x7QY4Xb2kQ-8D26CIKa33di2xSD7O0pTmgIn5rncUpklBqX7K0RPwqdOyYxA/exec';
 
     let allProduk = [];
     let cart = [];
@@ -2250,11 +2302,30 @@
           </tr>`).join('');
     }
 
-    async function konfirmasiHitungUlangLaba() {
+    let huPendingRange = { startDate: '', endDate: '' };
+
+    function konfirmasiHitungUlangLaba() {
       const l = laporanData || {};
-      const s = l.startDate || document.getElementById('lapCustomStart').value;
-      const e = l.endDate || document.getElementById('lapCustomEnd').value;
-      if (!confirm(`Hitung ulang laba transaksi ${s} s/d ${e} mengikuti harga modal terbaru di tab Produk?`)) return;
+      const s = l.startDate || document.getElementById('lapCustomStart').value || '';
+      const e = l.endDate || document.getElementById('lapCustomEnd').value || '';
+      huPendingRange = { startDate: s, endDate: e };
+      const label = (s && e && s === e) ? `tanggal <b>${esc(s)}</b>` : `periode <b>${esc(s)} s/d ${esc(e)}</b>`;
+      document.getElementById('huModalDesc').innerHTML =
+        `Laba transaksi pada ${label} akan dihitung ulang mengikuti <b>harga modal terbaru</b> di tab Produk. Tindakan ini memperbarui snapshot modal pada rentang tersebut.`;
+      const m = document.getElementById('modalHitungUlang');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function tutupModalHitungUlang() {
+      const m = document.getElementById('modalHitungUlang');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    async function eksekusiHitungUlangLaba() {
+      tutupModalHitungUlang();
+      const { startDate: s, endDate: e } = huPendingRange;
       showLoading('Menghitung ulang laba...');
       try {
         const res = await callApi('hitungUlangLaba', { startDate: s, endDate: e });
@@ -2722,27 +2793,46 @@
       } catch (e) { showToast(e.message, true); }
     }
 
-    async function bayarUtangPrompt(pembelianId, maxNom) {
-      const val = prompt('Nominal bayar utang (Rp):', String(maxNom));
-      const nom = Number(val) || 0;
-      if (nom <= 0) return;
-      showLoading('Membayar utang...');
-      try {
-        const res = await callApi('payablePay', { payload: { pembelianId, nominal: nom, metodeKas: 'Tunai' } });
-        hideLoading();
-        if (!res.ok) return showToast(res.message, true);
-        showToast(res.message);
-        loadUtangPiutangUI();
-      } catch (e) { hideLoading(); showToast(e.message, true); }
+    let upPending = null;
+
+    function bayarUtangPrompt(pembelianId, maxNom) {
+      upPending = { type: 'utang', id: pembelianId };
+      document.getElementById('upModalTitle').innerText = 'Bayar Utang Supplier';
+      document.getElementById('upModalSub').innerText = `${pembelianId} • Sisa ${rp(maxNom)}`;
+      document.getElementById('upModalNominal').value = maxNom;
+      document.getElementById('upModalMetode').value = 'Tunai';
+      const m = document.getElementById('modalBayarUP');
+      m.classList.remove('hidden'); m.classList.add('flex');
     }
 
-    async function bayarPiutangPrompt(idTrx, maxNom) {
-      const val = prompt('Nominal terima piutang (Rp):', String(maxNom));
-      const nom = Number(val) || 0;
-      if (nom <= 0) return;
-      showLoading('Mencatat pembayaran...');
+    function bayarPiutangPrompt(idTrx, maxNom) {
+      upPending = { type: 'piutang', id: idTrx };
+      document.getElementById('upModalTitle').innerText = 'Terima Pembayaran Kasbon';
+      document.getElementById('upModalSub').innerText = `${idTrx} • Sisa ${rp(maxNom)}`;
+      document.getElementById('upModalNominal').value = maxNom;
+      document.getElementById('upModalMetode').value = 'Tunai';
+      const m = document.getElementById('modalBayarUP');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function tutupModalBayarUP() {
+      const m = document.getElementById('modalBayarUP');
+      m.classList.add('hidden'); m.classList.remove('flex');
+      upPending = null;
+    }
+
+    async function simpanBayarUP() {
+      if (!upPending) return;
+      const nom = Number(document.getElementById('upModalNominal').value) || 0;
+      const metodeKas = document.getElementById('upModalMetode').value || 'Tunai';
+      if (nom <= 0) return showToast('Masukkan nominal yang valid.', true);
+      const pending = { ...upPending };
+      tutupModalBayarUP();
+      showLoading(pending.type === 'utang' ? 'Membayar utang...' : 'Mencatat pembayaran...');
       try {
-        const res = await callApi('receivablePay', { payload: { idTrx, nominal: nom, metodeKas: 'Tunai' } });
+        const res = pending.type === 'utang'
+          ? await callApi('payablePay', { payload: { pembelianId: pending.id, nominal: nom, metodeKas } })
+          : await callApi('receivablePay', { payload: { idTrx: pending.id, nominal: nom, metodeKas } });
         hideLoading();
         if (!res.ok) return showToast(res.message, true);
         showToast(res.message);

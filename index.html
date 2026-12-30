@@ -306,6 +306,9 @@
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="toggleAiDrawer()" title="AI Audit Toko" class="m3-btn-tonal w-8 h-8 flex items-center justify-center" style="color: var(--md-primary);">
+          <span class="material-symbols-rounded text-lg">smart_toy</span>
+        </button>
         <button onclick="toggleDarkMode()" title="Mode Gelap/Terang" class="m3-btn-tonal w-8 h-8 flex items-center justify-center">
           <span id="themeIcon" class="material-symbols-rounded text-lg">dark_mode</span>
         </button>
@@ -461,7 +464,7 @@
     <!-- TAB 3: LAPORAN PROFESIONAL (1 / 7 / 30 HARI + GRAFIK + TOP PRODUK) -->
     <section id="view-laporan" class="hidden space-y-4 min-w-0">
       <!-- Header & Filter Periode -->
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <h2 class="font-bold text-base">Laporan Penjualan</h2>
           <p id="lapPeriodeTxt" class="text-[11px] text-muted">7 hari terakhir</p>
@@ -472,12 +475,20 @@
             <button id="flt-7" onclick="gantiPeriodeLaporan(7)" class="px-3.5 py-1.5 rounded-full filter-active transition">7 Hari</button>
             <button id="flt-30" onclick="gantiPeriodeLaporan(30)" class="px-3.5 py-1.5 rounded-full text-muted transition">30 Hari</button>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5 text-xs">
-            <input id="lapCustomStart" type="date" class="m3-input px-2.5 py-1.5 text-[11px]" style="width:auto;" />
+          <!-- 1 Hari = 1 Date Picker -->
+          <div id="lapSingleWrap" class="hidden flex items-center gap-1.5 text-xs">
+            <input id="lapSingleDate" type="date" onchange="terapkanTanggalTunggalLaporan()" class="m3-input px-3 py-1.5 text-[11px] rounded-full" style="width:auto;" />
+          </div>
+          <!-- Multi Hari = Rentang Tanggal -->
+          <div id="lapRangeWrap" class="flex flex-wrap items-center gap-1.5 text-xs">
+            <input id="lapCustomStart" type="date" class="m3-input px-2.5 py-1.5 text-[11px] rounded-full" style="width:auto;" />
             <span class="text-muted text-[11px]">s/d</span>
-            <input id="lapCustomEnd" type="date" class="m3-input px-2.5 py-1.5 text-[11px]" style="width:auto;" />
+            <input id="lapCustomEnd" type="date" class="m3-input px-2.5 py-1.5 text-[11px] rounded-full" style="width:auto;" />
             <button onclick="terapkanPeriodeCustomLaporan()" class="m3-btn-tonal px-3 py-1.5 text-[11px] font-semibold">Terapkan</button>
           </div>
+          <button onclick="konfirmasiHitungUlangLaba()" title="Hitung ulang laba dari modal terbaru produk" class="m3-btn-tonal px-3 py-1.5 text-[11px] font-semibold flex items-center gap-1">
+            <span class="material-symbols-rounded text-sm">sync</span>Hitung Ulang Laba
+          </button>
         </div>
       </div>
 
@@ -534,12 +545,28 @@
         <div id="listMenipis" class="flex flex-wrap gap-1.5 text-[11px]"></div>
       </div>
 
-      <!-- Riwayat Transaksi dengan tombol Hapus -->
-      <div class="m3-card overflow-x-auto w-full">
-        <div class="p-3.5 flex justify-between items-center" style="border-bottom: 1px solid var(--md-outline);">
-          <h3 class="font-bold text-sm">Riwayat Transaksi</h3>
-          <span class="text-[11px] text-muted">Hapus otomatis mengembalikan stok</span>
+      <!-- Riwayat Transaksi dengan Slider Hari & Filter Jam -->
+      <div class="m3-card overflow-hidden w-full">
+        <div class="p-3.5 space-y-2.5" style="border-bottom: 1px solid var(--md-outline);">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h3 class="font-bold text-sm">Riwayat Transaksi</h3>
+              <p id="rwyFilterInfo" class="text-[10px] text-muted">Menampilkan semua transaksi</p>
+            </div>
+            <span class="text-[11px] text-muted">Hapus otomatis mengembalikan stok</span>
+          </div>
+          <!-- Horizontal Day Strip Slider -->
+          <div id="lapDayStrip" class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar"></div>
+          <!-- Pill Filter Jam -->
+          <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+            <button onclick="setFilterJamLaporan('all')" id="jam-all" class="px-3 py-1 rounded-full filter-active transition">Semua Jam</button>
+            <button onclick="setFilterJamLaporan('pagi')" id="jam-pagi" class="px-3 py-1 rounded-full m3-card-tonal text-muted transition">Pagi 05–11</button>
+            <button onclick="setFilterJamLaporan('siang')" id="jam-siang" class="px-3 py-1 rounded-full m3-card-tonal text-muted transition">Siang 11–15</button>
+            <button onclick="setFilterJamLaporan('sore')" id="jam-sore" class="px-3 py-1 rounded-full m3-card-tonal text-muted transition">Sore 15–19</button>
+            <button onclick="setFilterJamLaporan('malam')" id="jam-malam" class="px-3 py-1 rounded-full m3-card-tonal text-muted transition">Malam 19+</button>
+          </div>
         </div>
+        <div class="overflow-x-auto w-full">
         <table class="w-full text-xs text-left">
           <thead style="background: var(--md-surface-low);" class="text-muted">
             <tr>
@@ -551,6 +578,7 @@
           </thead>
           <tbody id="tbodyRiwayat" class="divide-y" style="border-color: var(--md-outline);"></tbody>
         </table>
+        </div>
       </div>
     </section>
 
@@ -672,105 +700,199 @@
 
     <!-- VIEW BISNIS (MODE SIMPEL: KULAKAN, UANG KELUAR BEBAN/PRIVE, UTANG/PIUTANG, RINGKASAN) -->
     <section id="view-bisnis" class="hidden max-w-5xl mx-auto space-y-4">
-      <div class="flex flex-wrap gap-2">
-        <button onclick="switchBisnisSub('kulakan')" id="bsub-btn-kulakan" class="m3-btn-filled px-4 py-2 text-xs font-semibold">Kulakan Stok</button>
-        <button onclick="switchBisnisSub('keluar')" id="bsub-btn-keluar" class="m3-btn-tonal px-4 py-2 text-xs font-semibold">Uang Keluar</button>
-        <button onclick="switchBisnisSub('utang')" id="bsub-btn-utang" class="m3-btn-tonal px-4 py-2 text-xs font-semibold">Utang / Piutang</button>
-        <button onclick="switchBisnisSub('ringkasan')" id="bsub-btn-ringkasan" class="m3-btn-tonal px-4 py-2 text-xs font-semibold">Ringkasan</button>
+      <!-- MD3 Header & Segmented Pill Navigation -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-lg tracking-tight">Kelola Bisnis</h2>
+          <p class="text-[11px] text-muted">Kulakan barang masuk, pengeluaran toko, utang/piutang, dan grafik aset.</p>
+        </div>
+        <div class="inline-flex flex-wrap rounded-full p-1 gap-1 text-xs font-semibold" style="background: var(--md-surface-high);">
+          <button onclick="switchBisnisSub('kulakan')" id="bsub-btn-kulakan" class="px-4 py-1.5 rounded-full filter-active transition flex items-center gap-1.5">
+            <span class="material-symbols-rounded text-base">local_shipping</span>Kulakan
+          </button>
+          <button onclick="switchBisnisSub('keluar')" id="bsub-btn-keluar" class="px-4 py-1.5 rounded-full text-muted transition flex items-center gap-1.5">
+            <span class="material-symbols-rounded text-base">payments</span>Uang Keluar
+          </button>
+          <button onclick="switchBisnisSub('utang')" id="bsub-btn-utang" class="px-4 py-1.5 rounded-full text-muted transition flex items-center gap-1.5">
+            <span class="material-symbols-rounded text-base">receipt_long</span>Utang / Piutang
+          </button>
+          <button onclick="switchBisnisSub('ringkasan')" id="bsub-btn-ringkasan" class="px-4 py-1.5 rounded-full text-muted transition flex items-center gap-1.5">
+            <span class="material-symbols-rounded text-base">pie_chart</span>Ringkasan
+          </button>
+        </div>
       </div>
 
-      <!-- SUB: KULAKAN / TAMBAH STOK -->
-      <div id="bsub-kulakan" class="space-y-4">
-        <div class="m3-card p-5 space-y-3">
-          <div>
-            <h3 class="font-bold text-sm">Kulakan / Tambah Stok Barang</h3>
-            <p class="text-[11px] text-muted">Otomatis menambah stok, mengupdate modal rata-rata, dan nilai aset toko.</p>
+      <!-- SUB: KULAKAN STOK (BELANJA BARANG MASUK) -->
+      <div id="bsub-kulakan" class="grid lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-7 m3-card rounded-[24px] p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm">Kulakan Barang Masuk</h3>
+              <p class="text-[11px] text-muted">Khusus menambah stok barang yang sudah ada di katalog (bukan bikin produk baru).</p>
+            </div>
+            <button onclick="bukaProdukBaruDariKulakan()" class="m3-btn-tonal px-3 py-1.5 text-[11px] font-semibold shrink-0 flex items-center gap-1">
+              <span class="material-symbols-rounded text-sm">add</span>Produk Baru
+            </button>
           </div>
-          <div class="grid sm:grid-cols-2 gap-2.5 text-xs">
-            <select id="klkProduk" class="m3-input px-3 py-2 sm:col-span-2"><option value="">-- Pilih Produk --</option></select>
-            <input id="klkQty" type="number" min="1" placeholder="Jumlah Beli (Qty) *" class="m3-input px-3 py-2" />
-            <input id="klkFaktor" type="number" min="1" value="1" placeholder="Isi per Satuan (1 = satuan, 6 = slop)" class="m3-input px-3 py-2" />
-            <input id="klkHarga" type="number" min="0" placeholder="Harga Beli per Qty (Rp) *" class="m3-input px-3 py-2" />
-            <select id="klkMetode" onchange="toggleKlkUtang()" class="m3-input px-3 py-2">
-              <option value="Lunas">Bayar Lunas / Tunai</option>
-              <option value="Utang">Utang Supplier</option>
-            </select>
-            <input id="klkSupplier" placeholder="Nama Supplier (opsional, mis: Toko Grosir A)" class="m3-input px-3 py-2" />
-            <input id="klkBayarAwal" type="number" min="0" value="0" placeholder="DP / Bayar Awal (Rp, bila Utang)" class="m3-input px-3 py-2 hidden" />
-            <input id="klkCatatan" placeholder="Catatan / No. Nota (opsional)" class="m3-input px-3 py-2 sm:col-span-2" />
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="text-[11px] font-semibold text-muted block mb-1">Pilih Produk *</label>
+              <select id="klkProduk" onchange="onKlkProdukChange()" class="m3-input px-3.5 py-2.5 rounded-2xl w-full"><option value="">-- Pilih Produk --</option></select>
+            </div>
+
+            <!-- Toggle Satuan Beli: Ecer vs Grosir -->
+            <div>
+              <label class="text-[11px] font-semibold text-muted block mb-1">Satuan Pembelian *</label>
+              <div class="inline-flex rounded-full p-1 gap-1 w-full sm:w-auto" style="background: var(--md-surface-high);">
+                <button type="button" id="klkSatEcer" onclick="setKlkSatuanMode('ecer')" class="flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs font-semibold filter-active transition">Ecer</button>
+                <button type="button" id="klkSatGrosir" onclick="setKlkSatuanMode('grosir')" class="flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs font-semibold text-muted transition">Grosir</button>
+              </div>
+              <p id="klkSatHint" class="text-[10px] text-muted mt-1"></p>
+            </div>
+
+            <div class="grid sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="text-[11px] font-semibold text-muted block mb-1">Qty Beli *</label>
+                <input id="klkQty" type="number" min="1" oninput="updateKlkPreview()" placeholder="Mis: 2" class="m3-input px-3 py-2.5 rounded-2xl w-full" />
+              </div>
+              <div>
+                <label class="text-[11px] font-semibold text-muted block mb-1">Isi per Satuan</label>
+                <input id="klkFaktor" type="number" min="1" value="1" oninput="updateKlkPreview()" placeholder="1" class="m3-input px-3 py-2.5 rounded-2xl w-full" />
+              </div>
+              <div>
+                <label class="text-[11px] font-semibold text-muted block mb-1">Harga Beli / Qty *</label>
+                <input id="klkHarga" type="number" min="0" oninput="updateKlkPreview()" placeholder="Rp" class="m3-input px-3 py-2.5 rounded-2xl w-full" />
+              </div>
+            </div>
+
+            <!-- Live Preview Card (Cegah salah input modal dus vs ecer!) -->
+            <div id="klkPreviewBox" class="hidden rounded-[20px] p-3.5 text-xs space-y-1" style="background: var(--md-secondary-container); color: var(--md-on-secondary-container);"></div>
+
+            <div class="grid sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] font-semibold text-muted block mb-1">Pembayaran</label>
+                <select id="klkMetode" onchange="toggleKlkUtang()" class="m3-input px-3 py-2.5 rounded-2xl w-full">
+                  <option value="Lunas">Bayar Lunas (Tunai/Transfer)</option>
+                  <option value="Utang">Utang Supplier</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-semibold text-muted block mb-1">Nama Supplier</label>
+                <input id="klkSupplier" placeholder="Mis: Grosir Makmur" class="m3-input px-3 py-2.5 rounded-2xl w-full" />
+              </div>
+              <div id="klkBayarAwalWrap" class="hidden sm:col-span-2">
+                <label class="text-[11px] font-semibold text-muted block mb-1">DP / Bayar Awal (Rp)</label>
+                <input id="klkBayarAwal" type="number" min="0" value="0" class="m3-input px-3 py-2.5 rounded-2xl w-full" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="text-[11px] font-semibold text-muted block mb-1">Catatan / No. Nota (opsional)</label>
+                <input id="klkCatatan" placeholder="Contoh: Nota #1042" class="m3-input px-3 py-2.5 rounded-2xl w-full" />
+              </div>
+            </div>
           </div>
-          <button onclick="simpanKulakanUI()" class="m3-btn-filled px-5 py-2.5 text-xs font-semibold">Simpan Kulakan & Tambah Stok</button>
+
+          <button onclick="simpanKulakanUI()" class="m3-btn-filled w-full py-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5">
+            <span class="material-symbols-rounded text-base">add_shopping_cart</span>Simpan Kulakan & Tambah Stok
+          </button>
         </div>
-        <div class="m3-card p-5 space-y-2">
+
+        <div class="lg:col-span-5 m3-card rounded-[24px] p-5 space-y-3">
           <div class="flex justify-between items-center">
-            <h3 class="font-bold text-sm">Riwayat Kulakan Terakhir</h3>
-            <button onclick="loadPembelianUI()" class="m3-btn-tonal px-3 py-1 text-xs">Muat Ulang</button>
+            <h3 class="font-bold text-sm">Riwayat Kulakan</h3>
+            <button onclick="loadPembelianUI()" class="m3-btn-tonal px-3 py-1 text-[11px] font-semibold">Muat Ulang</button>
           </div>
-          <div id="listPembelianUI" class="space-y-2 text-xs text-muted">Belum dimuat.</div>
+          <div id="listPembelianUI" class="space-y-2 text-xs text-muted max-h-[460px] overflow-y-auto pr-1">Belum dimuat.</div>
         </div>
       </div>
 
       <!-- SUB: UANG KELUAR (BEBAN TOKO & PRIVE PRIBADI) -->
-      <div id="bsub-keluar" class="hidden space-y-4">
-        <div class="m3-card p-5 space-y-3">
+      <div id="bsub-keluar" class="hidden grid lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-6 m3-card rounded-[24px] p-5 space-y-4">
           <div>
-            <h3 class="font-bold text-sm">Catat Uang Keluar (Beban / Prive)</h3>
-            <p class="text-[11px] text-muted"><b>Pengeluaran Toko</b> mengurangi laba toko. <b>Ambil Pribadi (Prive)</b> dicatat terpisah tanpa menggerus laba.</p>
+            <h3 class="font-bold text-sm">Catat Uang Keluar</h3>
+            <p class="text-[11px] text-muted"><b>Beban Toko</b> mengurangi laba toko. <b>Prive Pribadi</b> dipisah agar laba tetap murni.</p>
           </div>
           <div class="grid sm:grid-cols-2 gap-2.5 text-xs">
-            <select id="klrJenis" class="m3-input px-3 py-2">
+            <select id="klrJenis" class="m3-input px-3 py-2.5 rounded-2xl sm:col-span-2">
               <option value="BEBAN">Pengeluaran Toko (Listrik, Plastik, Gaji, dll.)</option>
               <option value="PRIVE">Ambil Pribadi / Prive (Kebutuhan Sehari-hari)</option>
             </select>
-            <select id="klrSumber" class="m3-input px-3 py-2">
+            <input id="klrNama" placeholder="Keperluan / Nama Pengeluaran *" class="m3-input px-3 py-2.5 rounded-2xl sm:col-span-2" />
+            <input id="klrNominal" type="number" min="0" placeholder="Nominal (Rp) *" class="m3-input px-3 py-2.5 rounded-2xl" />
+            <select id="klrSumber" class="m3-input px-3 py-2.5 rounded-2xl">
               <option value="Tunai">Sumber: Kas Tunai</option>
               <option value="BCA">Sumber: Transfer / BCA</option>
             </select>
-            <input id="klrNama" placeholder="Keperluan / Nama Pengeluaran *" class="m3-input px-3 py-2" />
-            <input id="klrNominal" type="number" min="0" placeholder="Nominal (Rp) *" class="m3-input px-3 py-2" />
-            <input id="klrTanggal" type="date" class="m3-input px-3 py-2" />
-            <input id="klrPenerima" placeholder="Penerima / Keterangan (opsional)" class="m3-input px-3 py-2" />
+            <input id="klrTanggal" type="date" class="m3-input px-3 py-2.5 rounded-2xl" />
+            <input id="klrPenerima" placeholder="Penerima / Ket (opsional)" class="m3-input px-3 py-2.5 rounded-2xl" />
           </div>
-          <button onclick="simpanUangKeluarUI()" class="m3-btn-filled px-5 py-2.5 text-xs font-semibold">Simpan Uang Keluar</button>
+          <button onclick="simpanUangKeluarUI()" class="m3-btn-filled w-full py-3 rounded-full text-xs font-bold">Simpan Uang Keluar</button>
         </div>
-        <div class="m3-card p-5 space-y-2">
+        <div class="lg:col-span-6 m3-card rounded-[24px] p-5 space-y-3">
           <div class="flex justify-between items-center">
             <h3 class="font-bold text-sm">Riwayat Uang Keluar</h3>
-            <button onclick="loadUangKeluarUI()" class="m3-btn-tonal px-3 py-1 text-xs">Muat Ulang</button>
+            <button onclick="loadUangKeluarUI()" class="m3-btn-tonal px-3 py-1 text-[11px] font-semibold">Muat Ulang</button>
           </div>
-          <div id="listUangKeluarUI" class="space-y-2 text-xs text-muted">Belum dimuat.</div>
+          <div id="listUangKeluarUI" class="space-y-2 text-xs text-muted max-h-[420px] overflow-y-auto pr-1">Belum dimuat.</div>
         </div>
       </div>
 
       <!-- SUB: UTANG / PIUTANG -->
-      <div id="bsub-utang" class="hidden space-y-4">
-        <div class="m3-card p-5 space-y-2">
+      <div id="bsub-utang" class="hidden grid lg:grid-cols-2 gap-4 items-start">
+        <div class="m3-card rounded-[24px] p-5 space-y-3">
           <div class="flex justify-between items-center">
-            <h3 class="font-bold text-sm">Utang Supplier Belum Lunas</h3>
-            <button onclick="loadUtangPiutangUI()" class="m3-btn-tonal px-3 py-1 text-xs">Muat Ulang</button>
+            <div>
+              <h3 class="font-bold text-sm">Utang Supplier</h3>
+              <p class="text-[11px] text-muted">Tagihan kulakan yang belum lunas</p>
+            </div>
+            <button onclick="loadUtangPiutangUI()" class="m3-btn-tonal px-3 py-1 text-[11px] font-semibold">Muat Ulang</button>
           </div>
           <div id="listUtangUI" class="space-y-2 text-xs text-muted">Belum dimuat.</div>
         </div>
-        <div class="m3-card p-5 space-y-2">
-          <h3 class="font-bold text-sm">Piutang Pelanggan (Kasbon)</h3>
+        <div class="m3-card rounded-[24px] p-5 space-y-3">
+          <div>
+            <h3 class="font-bold text-sm">Piutang Pelanggan (Kasbon)</h3>
+            <p class="text-[11px] text-muted">Penjualan kasbon yang belum dibayar</p>
+          </div>
           <div id="listPiutangUI" class="space-y-2 text-xs text-muted">Belum dimuat.</div>
         </div>
       </div>
 
-      <!-- SUB: RINGKASAN KEUANGAN SIMPEL -->
+      <!-- SUB: RINGKASAN KEUANGAN & GRAFIK ASET -->
       <div id="bsub-ringkasan" class="hidden space-y-4">
-        <div class="m3-card p-5 space-y-3">
-          <div class="flex flex-wrap justify-between items-center gap-2">
-            <h3 class="font-bold text-sm">Ringkasan Toko & Aset</h3>
+        <div class="m3-card rounded-[24px] p-5 space-y-4">
+          <div class="flex flex-wrap justify-between items-center gap-2.5">
+            <div>
+              <h3 class="font-bold text-sm">Ringkasan Aset & Arus Toko</h3>
+              <p class="text-[11px] text-muted">Pantau kesehatan modal, stok, laba, dan prive dalam satu layar.</p>
+            </div>
             <div class="flex flex-wrap items-center gap-1.5 text-xs">
-              <input id="ringStart" type="date" class="m3-input px-2.5 py-1.5 text-[11px]" style="width:auto;" />
+              <input id="ringStart" type="date" class="m3-input px-2.5 py-1.5 text-[11px] rounded-full" style="width:auto;" />
               <span class="text-muted text-[11px]">s/d</span>
-              <input id="ringEnd" type="date" class="m3-input px-2.5 py-1.5 text-[11px]" style="width:auto;" />
-              <button onclick="loadRingkasanSimpleUI()" class="m3-btn-filled px-3 py-1.5 text-[11px] font-semibold">Lihat</button>
+              <input id="ringEnd" type="date" class="m3-input px-2.5 py-1.5 text-[11px] rounded-full" style="width:auto;" />
+              <button onclick="loadRingkasanSimpleUI()" class="m3-btn-filled px-4 py-1.5 text-[11px] font-semibold">Tampilkan</button>
             </div>
           </div>
-          <div id="hasilRingkasanUI" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
-            <div class="m3-card-tonal p-3.5 text-muted">Klik <b>Lihat</b> untuk memuat ringkasan.</div>
+
+          <div id="hasilRingkasanUI" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+            <div class="m3-card-tonal rounded-[20px] p-3.5 text-muted col-span-2 lg:col-span-4">Klik <b>Tampilkan</b> untuk memuat ringkasan & grafik.</div>
+          </div>
+
+          <!-- 2 Grafik Khusus Ringkasan Aset -->
+          <div class="grid md:grid-cols-2 gap-4 pt-1">
+            <div class="m3-card-tonal rounded-[22px] p-4 space-y-2">
+              <h4 class="font-bold text-xs">Komposisi Aset & Kewajiban</h4>
+              <div class="relative w-full h-56">
+                <canvas id="chartAsetKomposisi"></canvas>
+              </div>
+            </div>
+            <div class="m3-card-tonal rounded-[22px] p-4 space-y-2">
+              <h4 class="font-bold text-xs">Arus Uang Periode Ini</h4>
+              <div class="relative w-full h-56">
+                <canvas id="chartArusUang"></canvas>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -950,6 +1072,77 @@
       </div>
     </div>
   </div>
+
+
+  <!-- MODAL KOREKSI STOK CEPAT -->
+  <div id="modalKoreksiStok" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="m3-card rounded-[28px] w-full max-w-sm p-5 space-y-3.5">
+      <div class="flex justify-between items-start gap-2">
+        <div>
+          <h3 class="font-bold text-sm">Koreksi Stok Fisik</h3>
+          <p id="krkNamaProduk" class="text-[11px] text-muted"></p>
+        </div>
+        <button onclick="tutupModalKoreksiStok()" class="m3-btn-tonal w-8 h-8 flex items-center justify-center">
+          <span class="material-symbols-rounded text-base">close</span>
+        </button>
+      </div>
+      <input type="hidden" id="krkKode" />
+      <div class="space-y-2.5 text-xs">
+        <select id="krkMode" class="m3-input px-3 py-2.5 rounded-2xl w-full">
+          <option value="set">Ubah langsung ke angka fisik (Opname)</option>
+          <option value="kurang">Kurangi stok (Rusak / Hilang / Dipakai)</option>
+          <option value="tambah">Tambah stok (Retur / Bonus)</option>
+        </select>
+        <input id="krkQty" type="number" min="0" placeholder="Jumlah stok" class="m3-input px-3 py-2.5 rounded-2xl w-full" />
+        <input id="krkAlasan" placeholder="Alasan (mis: rusak 1 pcs, selisih hitung)" class="m3-input px-3 py-2.5 rounded-2xl w-full" />
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="tutupModalKoreksiStok()" class="m3-btn-tonal flex-1 py-2.5 rounded-full text-xs font-semibold">Batal</button>
+        <button onclick="simpanKoreksiStokUI()" class="m3-btn-filled flex-1 py-2.5 rounded-full text-xs font-bold">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI AUDIT CHATBOT DRAWER (STATELESS — RESET SAAT DITUTUP) -->
+  <div id="aiDrawerBackdrop" onclick="toggleAiDrawer(false)" class="fixed inset-0 bg-black/40 backdrop-blur-xs hidden z-50 no-print"></div>
+  <aside id="aiDrawer" class="fixed top-0 right-0 bottom-0 w-full max-w-md hidden flex-col z-50 shadow-2xl no-print" style="background: var(--md-surface); border-left: 1px solid var(--md-outline);">
+    <div class="p-4 flex items-center justify-between gap-2" style="border-bottom: 1px solid var(--md-outline);">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background: var(--md-primary-container); color: var(--md-on-primary-container);">
+          <span class="material-symbols-rounded text-xl">smart_toy</span>
+        </div>
+        <div class="min-w-0">
+          <h3 class="font-bold text-sm leading-tight truncate">AI Audit Toko</h3>
+          <p class="text-[10px] text-muted">Read-only • Chat otomatis reset saat ditutup</p>
+        </div>
+      </div>
+      <button onclick="toggleAiDrawer(false)" class="m3-btn-tonal w-8 h-8 flex items-center justify-center shrink-0" title="Tutup & Reset Chat">
+        <span class="material-symbols-rounded text-lg">close</span>
+      </button>
+    </div>
+
+    <!-- Pemilih Periode Audit -->
+    <div class="px-4 py-2.5 flex flex-wrap items-center gap-1.5 text-[11px]" style="background: var(--md-surface-low); border-bottom: 1px solid var(--md-outline);">
+      <span class="font-semibold text-muted mr-1">Data:</span>
+      <button onclick="setAiPeriode(1)" id="ai-p-1" class="px-2.5 py-1 rounded-full m3-card-tonal font-semibold">1 Hari</button>
+      <button onclick="setAiPeriode(7)" id="ai-p-7" class="px-2.5 py-1 rounded-full filter-active font-semibold">7 Hari</button>
+      <button onclick="setAiPeriode(30)" id="ai-p-30" class="px-2.5 py-1 rounded-full m3-card-tonal font-semibold">30 Hari</button>
+      <input id="aiStart" type="date" class="m3-input px-2 py-1 text-[10px] rounded-full" style="width:auto;" />
+      <span class="text-muted text-[10px]">s/d</span>
+      <input id="aiEnd" type="date" class="m3-input px-2 py-1 text-[10px] rounded-full" style="width:auto;" />
+    </div>
+
+    <!-- Area Chat -->
+    <div id="aiMessages" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs"></div>
+
+    <!-- Input Bar -->
+    <form onsubmit="kirimPertanyaanAi(event)" class="p-3 flex items-center gap-2" style="border-top: 1px solid var(--md-outline); background: var(--md-surface-low);">
+      <input id="aiInput" type="text" placeholder="Tanya kulakan, laba, modal aneh, stok..." class="m3-input flex-1 px-4 py-2.5 text-xs rounded-full" autocomplete="off" />
+      <button id="aiSendBtn" type="submit" class="m3-btn-filled w-10 h-10 rounded-full flex items-center justify-center shrink-0">
+        <span class="material-symbols-rounded text-lg">send</span>
+      </button>
+    </form>
+  </aside>
 
   <script>
     // Tempel URL Web App Google Apps Script kamu di sini (opsional, juga bisa diatur lewat tombol "Koneksi Server API")
@@ -1770,25 +1963,35 @@
       const list = allProduk.filter(p => !q || p.nama.toLowerCase().includes(q) || p.kode.toLowerCase().includes(q));
       document.getElementById('listProdukCards').innerHTML = list.map(p => {
         const punyaG = p.isiGrosir > 1 && p.satuanGrosir && p.hargaGrosir > 0;
+        const modalAneh = (Number(p.hargaBeliEcer) > Number(p.hargaEcer) && Number(p.hargaEcer) > 0) || (Number(p.hargaEcer) > 0 && Number(p.hargaEcer) < 500);
         return `
-        <div class="m3-card p-3.5 space-y-2 text-xs min-w-0">
+        <div class="m3-card rounded-[22px] p-3.5 space-y-2 text-xs min-w-0">
           <div class="flex justify-between items-start gap-2">
             <div class="min-w-0">
-              <p class="font-bold text-sm truncate">${esc(p.nama)}</p>
-              <p class="text-[11px] text-muted font-mono truncate">${esc(p.kode)} • ${esc(p.barcode || 'tanpa barcode')}</p>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <p class="font-bold text-sm truncate">${esc(p.nama)}</p>
+                ${modalAneh ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="background: var(--md-error-container); color: var(--md-on-error-container);">Cek Modal</span>' : ''}
+              </div>
+              <p class="text-[11px] text-muted font-mono truncate">${esc(p.kode)} • Modal ${rp(p.hargaBeliEcer)}</p>
             </div>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0"
               style="${p.stok <= 5 ? 'background: var(--md-error-container); color: var(--md-on-error-container);' : 'background: var(--md-secondary-container); color: var(--md-on-secondary-container);'}">
               ${esc(formatStokInfo(p))}
             </span>
           </div>
-          <div class="flex justify-between text-[11px] m3-card-tonal px-3 py-2 gap-2">
+          <div class="flex justify-between text-[11px] m3-card-tonal rounded-2xl px-3 py-2 gap-2">
             <span>${esc(p.satuanEcer)}: <b style="color: var(--md-primary);">${rp(p.hargaEcer)}</b></span>
             <span class="text-right">${punyaG ? `${esc(p.satuanGrosir)} (${p.isiGrosir}): <b>${rp(p.hargaGrosir)}</b>` : 'Satuan tunggal'}</span>
           </div>
-          <div class="flex justify-end gap-2 pt-0.5">
-            <button onclick="bukaModalProduk('${esc(p.kode)}')" class="m3-btn-tonal px-3 py-1 text-[11px] font-semibold">Edit</button>
-            <button onclick="konfirmasiHapus('${esc(p.kode)}')" class="px-3 py-1 rounded-full text-[11px] font-semibold" style="color: var(--md-error);">Hapus</button>
+          <div class="flex flex-wrap justify-between items-center gap-1.5 pt-0.5">
+            <div class="flex gap-1.5">
+              <button onclick="lompatKeKulakan('${esc(p.kode)}')" class="m3-btn-filled px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-0.5">+ Kulak</button>
+              <button onclick="bukaModalKoreksiStok('${esc(p.kode)}')" class="m3-btn-tonal px-2.5 py-1 rounded-full text-[10px] font-semibold">Stok</button>
+            </div>
+            <div class="flex gap-1">
+              <button onclick="bukaModalProduk('${esc(p.kode)}')" class="m3-btn-tonal px-2.5 py-1 rounded-full text-[10px] font-semibold">Edit</button>
+              <button onclick="konfirmasiHapus('${esc(p.kode)}')" class="px-2 py-1 rounded-full text-[10px] font-semibold" style="color: var(--md-error);">Hapus</button>
+            </div>
           </div>
         </div>`;
       }).join('');
@@ -1898,25 +2101,171 @@
       }
     }
 
-    // LAPORAN 1 / 7 / 30 HARI + GRAFIK + HAPUS TRANSAKSI
+    // LAPORAN 1 / 7 / 30 HARI + SLIDER HARI + FILTER JAM + HITUNG ULANG LABA
+    let lapSelectedDay = 'all';
+    let lapSelectedJam = 'all';
+
+    function updateLapDateInputsUI(hari) {
+      const sWrap = document.getElementById('lapSingleWrap');
+      const rWrap = document.getElementById('lapRangeWrap');
+      const isSingle = Number(hari) === 1;
+      if (sWrap) sWrap.classList.toggle('hidden', !isSingle);
+      if (rWrap) rWrap.classList.toggle('hidden', isSingle);
+      const today = new Date().toISOString().slice(0, 10);
+      const sEl = document.getElementById('lapSingleDate');
+      if (sEl && !sEl.value) sEl.value = today;
+    }
+
     async function gantiPeriodeLaporan(hari) {
       hariAktif = hari;
+      lapSelectedDay = 'all';
+      lapSelectedJam = 'all';
       [1, 7, 30].forEach(h => {
         const btn = document.getElementById('flt-' + h);
-        btn.classList.toggle('filter-active', h === hari);
-        btn.classList.toggle('text-muted', h !== hari);
+        if (btn) {
+          btn.classList.toggle('filter-active', h === hari);
+          btn.classList.toggle('text-muted', h !== hari);
+        }
       });
+      updateLapDateInputsUI(hari);
       showLoading(`Memuat laporan ${hari} hari...`);
       try {
         const res = await callApi('getLaporan', { hari });
         hideLoading();
         if (!res.ok) return showToast(res.message, true);
         laporanData = res.laporan;
+        if (laporanData && laporanData.startDate) {
+          const lS = document.getElementById('lapCustomStart');
+          const lE = document.getElementById('lapCustomEnd');
+          const sD = document.getElementById('lapSingleDate');
+          if (lS) lS.value = laporanData.startDate;
+          if (lE) lE.value = laporanData.endDate;
+          if (sD && hari === 1) sD.value = laporanData.endDate;
+        }
         renderLaporan();
       } catch (err) {
         hideLoading();
         showToast(err.message, true);
       }
+    }
+
+    async function terapkanTanggalTunggalLaporan() {
+      const tgl = document.getElementById('lapSingleDate').value;
+      if (!tgl) return;
+      lapSelectedDay = 'all';
+      lapSelectedJam = 'all';
+      showLoading('Memuat laporan harian...');
+      try {
+        const res = await callApi('getLaporan', { startDate: tgl, endDate: tgl });
+        hideLoading();
+        if (!res.ok) return showToast(res.message, true);
+        laporanData = res.laporan;
+        renderLaporan();
+      } catch (err) { hideLoading(); showToast(err.message, true); }
+    }
+
+    function setFilterHariLaporan(tgl) {
+      lapSelectedDay = tgl;
+      renderRiwayatFiltered();
+    }
+
+    function setFilterJamLaporan(jam) {
+      lapSelectedJam = jam;
+      ['all', 'pagi', 'siang', 'sore', 'malam'].forEach(k => {
+        const b = document.getElementById('jam-' + k);
+        if (!b) return;
+        b.className = (k === jam ? 'px-3 py-1 rounded-full filter-active transition' : 'px-3 py-1 rounded-full m3-card-tonal text-muted transition');
+      });
+      renderRiwayatFiltered();
+    }
+
+    function renderRiwayatFiltered() {
+      const l = laporanData || {};
+      const rwyAll = l.riwayat || [];
+      const strip = document.getElementById('lapDayStrip');
+
+      // Group counts by date for horizontal day strip
+      const dayMap = {};
+      rwyAll.forEach(r => {
+        const d = String(r.tanggal || '').slice(0, 10);
+        if (!d) return;
+        if (!dayMap[d]) dayMap[d] = { count: 0, omzet: 0 };
+        dayMap[d].count++;
+        dayMap[d].omzet += Number(r.total) || 0;
+      });
+      const days = Object.keys(dayMap).sort((a, b) => b.localeCompare(a));
+      if (strip) {
+        if (days.length <= 1) {
+          strip.classList.add('hidden');
+        } else {
+          strip.classList.remove('hidden');
+          const fmtShort = iso => {
+            const dt = new Date(iso + 'T00:00:00');
+            return isNaN(dt) ? iso : dt.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+          };
+          strip.innerHTML =
+            `<button onclick="setFilterHariLaporan('all')" class="shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-semibold transition ${lapSelectedDay === 'all' ? 'filter-active' : 'm3-card-tonal text-muted'}">Semua (${rwyAll.length})</button>` +
+            days.map(d => `<button onclick="setFilterHariLaporan('${d}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-semibold transition ${lapSelectedDay === d ? 'filter-active' : 'm3-card-tonal text-muted'}">${esc(fmtShort(d))} · ${dayMap[d].count} trx</button>`).join('');
+        }
+      }
+
+      const matchJam = waktuStr => {
+        if (lapSelectedJam === 'all') return true;
+        const m = String(waktuStr || '').match(/^(\d{1,2}):/);
+        const h = m ? parseInt(m[1], 10) : -1;
+        if (h < 0) return true;
+        if (lapSelectedJam === 'pagi') return h >= 5 && h < 11;
+        if (lapSelectedJam === 'siang') return h >= 11 && h < 15;
+        if (lapSelectedJam === 'sore') return h >= 15 && h < 19;
+        if (lapSelectedJam === 'malam') return h >= 19 || h < 5;
+        return true;
+      };
+
+      const filtered = rwyAll.filter(r => {
+        const d = String(r.tanggal || '').slice(0, 10);
+        if (lapSelectedDay !== 'all' && d !== lapSelectedDay) return false;
+        return matchJam(r.waktu);
+      });
+
+      const infoEl = document.getElementById('rwyFilterInfo');
+      if (infoEl) {
+        const dayTxt = lapSelectedDay === 'all' ? 'semua hari' : lapSelectedDay;
+        const jamTxt = lapSelectedJam === 'all' ? '' : ` · jam ${lapSelectedJam}`;
+        infoEl.innerText = `Menampilkan ${filtered.length} dari ${rwyAll.length} transaksi (${dayTxt}${jamTxt})`;
+      }
+
+      document.getElementById('tbodyRiwayat').innerHTML = filtered.length === 0
+        ? '<tr><td colspan="4" class="text-center text-muted py-8">Tidak ada transaksi sesuai filter</td></tr>'
+        : filtered.map(r => `
+          <tr>
+            <td class="p-3"><div class="font-mono text-[10px] sm:text-[11px] font-medium">${esc(r.idTrx)}</div><div class="text-[10px] text-muted">${esc(r.tanggal)} ${esc(r.waktu)}</div></td>
+            <td class="p-3">${esc(r.pelanggan)}<div class="text-[10px] text-muted">${esc(r.metode)}</div></td>
+            <td class="p-3 text-right font-bold" style="color: var(--md-primary);">${rp(r.total)}</td>
+            <td class="p-3 text-center whitespace-nowrap">
+              <div class="inline-flex gap-1">
+                <button onclick="cetakUlang('${esc(r.idTrx)}')" class="m3-btn-tonal px-2.5 py-1 text-[10px] font-semibold">Struk</button>
+                <button onclick="konfirmasiHapusTransaksi('${esc(r.idTrx)}')" class="px-2.5 py-1 rounded-full text-[10px] font-semibold" style="background: var(--md-error-container); color: var(--md-on-error-container);">Hapus</button>
+              </div>
+            </td>
+          </tr>`).join('');
+    }
+
+    async function konfirmasiHitungUlangLaba() {
+      const l = laporanData || {};
+      const s = l.startDate || document.getElementById('lapCustomStart').value;
+      const e = l.endDate || document.getElementById('lapCustomEnd').value;
+      if (!confirm(`Hitung ulang laba transaksi ${s} s/d ${e} mengikuti harga modal terbaru di tab Produk?`)) return;
+      showLoading('Menghitung ulang laba...');
+      try {
+        const res = await callApi('hitungUlangLaba', { startDate: s, endDate: e });
+        hideLoading();
+        showToast(res.message, !res.ok);
+        if (res.ok) {
+          if (hariAktif === 1 && document.getElementById('lapSingleDate').value) terapkanTanggalTunggalLaporan();
+          else if (s && e) terapkanPeriodeCustomLaporan();
+          else gantiPeriodeLaporan(hariAktif);
+        }
+      } catch (err) { hideLoading(); showToast(err.message, true); }
     }
 
     function renderLaporan() {
@@ -1960,22 +2309,8 @@
         `<span class="bg-white/85 text-red-900 px-2.5 py-0.5 rounded-full font-semibold">${esc(p.nama)} (${p.stok})</span>`
       ).join('');
 
-      // Riwayat Transaksi
-      const rwy = l.riwayat || [];
-      document.getElementById('tbodyRiwayat').innerHTML = rwy.length === 0
-        ? '<tr><td colspan="4" class="text-center text-muted py-8">Belum ada transaksi pada periode ini</td></tr>'
-        : rwy.map(r => `
-          <tr>
-            <td class="p-3"><div class="font-mono text-[10px] sm:text-[11px] font-medium">${esc(r.idTrx)}</div><div class="text-[10px] text-muted">${esc(r.tanggal)} ${esc(r.waktu)}</div></td>
-            <td class="p-3">${esc(r.pelanggan)}<div class="text-[10px] text-muted">${esc(r.metode)}</div></td>
-            <td class="p-3 text-right font-bold" style="color: var(--md-primary);">${rp(r.total)}</td>
-            <td class="p-3 text-center whitespace-nowrap">
-              <div class="inline-flex gap-1">
-                <button onclick="cetakUlang('${esc(r.idTrx)}')" class="m3-btn-tonal px-2.5 py-1 text-[10px] font-semibold">Struk</button>
-                <button onclick="konfirmasiHapusTransaksi('${esc(r.idTrx)}')" class="px-2.5 py-1 rounded-full text-[10px] font-semibold" style="background: var(--md-error-container); color: var(--md-on-error-container);">Hapus</button>
-              </div>
-            </td>
-          </tr>`).join('');
+      // Riwayat Transaksi (dengan slider hari & filter jam)
+      renderRiwayatFiltered();
 
       if (l.chartDaily) renderChart(l.chartDaily);
     }
@@ -2134,13 +2469,20 @@
     }
 
     // =========================================================================
-    // CUSTOM PERIODE TANGGAL LAPORAN + MODUL BISNIS SIMPEL (NON DOUBLE-ENTRY)
+    // CUSTOM PERIODE LAPORAN + MD3 BISNIS + GRAFIK ASET + KOREKSI STOK + AI CHAT
     // =========================================================================
+    let klkSatuanMode = 'ecer';
+    let chartAsetInstance = null;
+    let chartArusInstance = null;
+    let aiPeriodDays = 7;
+
     async function terapkanPeriodeCustomLaporan() {
       const startDate = document.getElementById('lapCustomStart').value;
       const endDate = document.getElementById('lapCustomEnd').value;
       if (!startDate || !endDate) return showToast('Pilih tanggal awal & akhir dulu.', true);
       if (startDate > endDate) return showToast('Tanggal awal tidak boleh lebih besar dari akhir.', true);
+      lapSelectedDay = 'all';
+      lapSelectedJam = 'all';
       [1, 7, 30].forEach(h => {
         const btn = document.getElementById('flt-' + h);
         if (btn) { btn.classList.remove('filter-active'); btn.classList.add('text-muted'); }
@@ -2152,17 +2494,18 @@
         if (!res.ok) return showToast(res.message, true);
         laporanData = res.laporan;
         renderLaporan();
-      } catch (err) {
-        hideLoading();
-        showToast(err.message, true);
-      }
+      } catch (err) { hideLoading(); showToast(err.message, true); }
     }
 
     function switchBisnisSub(sub) {
       ['kulakan', 'keluar', 'utang', 'ringkasan'].forEach(s => {
         document.getElementById('bsub-' + s).classList.toggle('hidden', s !== sub);
         const btn = document.getElementById('bsub-btn-' + s);
-        if (btn) btn.className = (s === sub ? 'm3-btn-filled' : 'm3-btn-tonal') + ' px-4 py-2 text-xs font-semibold';
+        if (btn) {
+          btn.className = (s === sub
+            ? 'px-4 py-1.5 rounded-full filter-active transition flex items-center gap-1.5'
+            : 'px-4 py-1.5 rounded-full text-muted transition flex items-center gap-1.5');
+        }
       });
       populateBisnisDropdowns();
       if (sub === 'kulakan') loadPembelianUI();
@@ -2171,9 +2514,87 @@
       if (sub === 'ringkasan') loadRingkasanSimpleUI();
     }
 
+    function lompatKeKulakan(kode) {
+      switchTab('bisnis');
+      switchBisnisSub('kulakan');
+      setTimeout(() => {
+        const el = document.getElementById('klkProduk');
+        if (el) { el.value = kode; onKlkProdukChange(); el.focus(); }
+      }, 80);
+    }
+
+    function bukaProdukBaruDariKulakan() {
+      bukaModalProduk(null);
+    }
+
+    function onKlkProdukChange() {
+      const kode = document.getElementById('klkProduk').value;
+      const p = allProduk.find(x => x.kode === kode);
+      if (!p) {
+        document.getElementById('klkSatHint').innerText = '';
+        document.getElementById('klkPreviewBox').classList.add('hidden');
+        return;
+      }
+      const punyaG = p.isiGrosir > 1 && p.satuanGrosir;
+      document.getElementById('klkSatEcer').innerText = `Ecer (${p.satuanEcer || 'Unit'})`;
+      document.getElementById('klkSatGrosir').innerText = punyaG ? `Grosir (${p.satuanGrosir} · ${p.isiGrosir})` : 'Grosir (Isi manual)';
+      setKlkSatuanMode(punyaG ? 'grosir' : 'ecer');
+    }
+
+    function setKlkSatuanMode(mode) {
+      klkSatuanMode = mode;
+      const bE = document.getElementById('klkSatEcer');
+      const bG = document.getElementById('klkSatGrosir');
+      if (bE) bE.className = 'flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs font-semibold transition ' + (mode === 'ecer' ? 'filter-active' : 'text-muted');
+      if (bG) bG.className = 'flex-1 sm:flex-none px-4 py-1.5 rounded-full text-xs font-semibold transition ' + (mode === 'grosir' ? 'filter-active' : 'text-muted');
+
+      const kode = document.getElementById('klkProduk').value;
+      const p = allProduk.find(x => x.kode === kode);
+      const faktorEl = document.getElementById('klkFaktor');
+      const hintEl = document.getElementById('klkSatHint');
+      if (mode === 'ecer') {
+        faktorEl.value = 1;
+        hintEl.innerText = p ? `Stok bertambah dalam satuan ${p.satuanEcer}.` : '';
+      } else {
+        const isi = (p && p.isiGrosir > 1) ? p.isiGrosir : 12;
+        faktorEl.value = isi;
+        hintEl.innerText = p ? `1 ${p.satuanGrosir || 'Grosir'} = ${isi} ${p.satuanEcer}. Sesuaikan bila isi dus berbeda.` : '';
+      }
+      updateKlkPreview();
+    }
+
+    function updateKlkPreview() {
+      const box = document.getElementById('klkPreviewBox');
+      const kode = document.getElementById('klkProduk').value;
+      const p = allProduk.find(x => x.kode === kode);
+      const qty = Number(document.getElementById('klkQty').value) || 0;
+      const faktor = Math.max(1, Number(document.getElementById('klkFaktor').value) || 1);
+      const harga = Number(document.getElementById('klkHarga').value) || 0;
+      if (!p || qty <= 0 || harga <= 0) { box.classList.add('hidden'); return; }
+
+      const stokLama = Math.max(0, Number(p.stok) || 0);
+      const modalLama = Math.max(0, Number(p.hargaBeliEcer) || 0);
+      const masukDasar = qty * faktor;
+      const totalBeli = Math.round(qty * harga);
+      const biayaPerUnit = harga / faktor;
+      const stokBaru = stokLama + masukDasar;
+      const modalBaru = stokLama === 0 ? biayaPerUnit : (((stokLama * modalLama) + (masukDasar * biayaPerUnit)) / stokBaru);
+      const warning = biayaPerUnit > Number(p.hargaEcer || 0) && Number(p.hargaEcer || 0) > 0;
+      const satLabel = klkSatuanMode === 'grosir' ? (p.satuanGrosir || 'Grosir') : (p.satuanEcer || 'Ecer');
+
+      box.classList.remove('hidden');
+      box.style.background = warning ? 'var(--md-error-container)' : 'var(--md-secondary-container)';
+      box.style.color = warning ? 'var(--md-on-error-container)' : 'var(--md-on-secondary-container)';
+      box.innerHTML =
+        `<div class="font-bold">Preview: +${masukDasar} ${esc(p.satuanEcer)} (${qty} ${esc(satLabel)} × ${faktor})</div>` +
+        `<div>Stok: <b>${stokLama} → ${stokBaru} ${esc(p.satuanEcer)}</b> · Total Belanja: <b>${rp(totalBeli)}</b></div>` +
+        `<div>Modal beli per ${esc(p.satuanEcer)}: <b>${rp(Math.round(biayaPerUnit))}</b> · Rata-rata baru: <b>${rp(Math.round(modalBaru))}</b></div>` +
+        (warning ? `<div class="font-bold mt-1">⚠ Modal per ${esc(p.satuanEcer)} (${rp(Math.round(biayaPerUnit))}) lebih tinggi dari Harga Jual (${rp(p.hargaEcer)})! Cek satuan & isi per dus.</div>` : '');
+    }
+
     function toggleKlkUtang() {
       const isUtang = document.getElementById('klkMetode').value === 'Utang';
-      document.getElementById('klkBayarAwal').classList.toggle('hidden', !isUtang);
+      document.getElementById('klkBayarAwalWrap').classList.toggle('hidden', !isUtang);
     }
 
     function populateBisnisDropdowns() {
@@ -2199,6 +2620,7 @@
 
     async function simpanKulakanUI() {
       const kodeProduk = document.getElementById('klkProduk').value;
+      const p = allProduk.find(x => x.kode === kodeProduk);
       const qty = Number(document.getElementById('klkQty').value) || 0;
       const faktorKonversi = Math.max(1, Number(document.getElementById('klkFaktor').value) || 1);
       const hargaBeli = Number(document.getElementById('klkHarga').value) || 0;
@@ -2207,19 +2629,21 @@
       if (!kodeProduk || qty <= 0 || hargaBeli <= 0) {
         return showToast('Pilih produk, jumlah beli, dan harga beli.', true);
       }
+      const satuanLabel = p ? (klkSatuanMode === 'grosir' ? (p.satuanGrosir || 'Grosir') : (p.satuanEcer || 'Ecer')) : 'unit';
       showLoading('Menambah stok & aset...');
       try {
         const res = await callApi('kulakanStok', {
           payload: {
-            kodeProduk, qty, faktorKonversi, hargaBeli, metode, bayarAwal,
+            kodeProduk, qty, faktorKonversi, hargaBeli, metode, bayarAwal, satuanLabel,
             supplierNama: document.getElementById('klkSupplier').value.trim(),
             catatan: document.getElementById('klkCatatan').value.trim()
           }
         });
         hideLoading();
         if (!res.ok) return showToast(res.message, true);
-        if (res.produk) { allProduk = res.produk; renderKasirProduk(); renderProdukList(); }
+        if (res.produk) { allProduk = res.produk; renderKasirProduk(); renderTabelProduk(); }
         ['klkQty', 'klkHarga', 'klkCatatan', 'klkBayarAwal'].forEach(id => document.getElementById(id).value = id === 'klkBayarAwal' ? '0' : '');
+        document.getElementById('klkPreviewBox').classList.add('hidden');
         showToast(res.message);
         loadPembelianUI();
       } catch (e) { hideLoading(); showToast(e.message, true); }
@@ -2231,11 +2655,11 @@
         if (!res.ok) return showToast(res.message, true);
         const list = res.pembelian || [];
         document.getElementById('listPembelianUI').innerHTML = list.length === 0
-          ? '<p>Belum ada riwayat kulakan.</p>'
-          : list.map(po => `<div class="m3-card-tonal p-3 flex flex-wrap justify-between items-center gap-2">
-              <div><div class="font-bold">${esc(po.SupplierNama || 'Umum')} <span class="text-[10px] px-2 py-0.5 rounded-full ${Number(po.SisaHutang) > 0 ? 'badge-grosir' : 'badge-ecer'}">${Number(po.SisaHutang) > 0 ? 'UTANG' : 'LUNAS'}</span></div>
-              <div class="text-[11px] text-muted">${esc(po.Tanggal)} • ${esc(po.NoInvoiceSupplier || po.PembelianID)}</div></div>
-              <div class="text-right"><div class="font-bold">${rp(po.Total)}</div>${Number(po.SisaHutang) > 0 ? `<div class="text-[10px] text-muted">Sisa: ${rp(po.SisaHutang)}</div>` : ''}</div>
+          ? '<p class="text-muted py-4 text-center">Belum ada riwayat kulakan.</p>'
+          : list.map(po => `<div class="m3-card-tonal rounded-[18px] p-3 flex flex-wrap justify-between items-center gap-2">
+              <div class="min-w-0"><div class="font-bold flex items-center gap-1.5">${esc(po.SupplierNama || 'Umum')} <span class="text-[10px] px-2 py-0.5 rounded-full ${Number(po.SisaHutang) > 0 ? 'badge-grosir' : 'badge-ecer'}">${Number(po.SisaHutang) > 0 ? 'UTANG' : 'LUNAS'}</span></div>
+              <div class="text-[10px] text-muted truncate">${esc(String(po.Tanggal || '').slice(0,10))} • ${esc(po.NoInvoiceSupplier || po.PembelianID)}</div></div>
+              <div class="text-right shrink-0"><div class="font-bold">${rp(po.Total)}</div>${Number(po.SisaHutang) > 0 ? `<div class="text-[10px] text-muted">Sisa: ${rp(po.SisaHutang)}</div>` : ''}</div>
             </div>`).join('');
       } catch (e) { showToast(e.message, true); }
     }
@@ -2249,9 +2673,7 @@
       try {
         const res = await callApi('uangKeluarCreate', {
           payload: {
-            jenis,
-            nama,
-            nominal,
+            jenis, nama, nominal,
             sumber: document.getElementById('klrSumber').value,
             tanggal: document.getElementById('klrTanggal').value,
             penerima: document.getElementById('klrPenerima').value.trim()
@@ -2271,10 +2693,10 @@
         if (!res.ok) return showToast(res.message, true);
         const list = res.items || [];
         document.getElementById('listUangKeluarUI').innerHTML = list.length === 0
-          ? '<p>Belum ada catatan pengeluaran / prive.</p>'
-          : list.map(x => `<div class="m3-card-tonal p-3 flex justify-between items-center gap-2">
-              <div><div class="font-bold">${esc(x.Keterangan)} <span class="text-[10px] px-2 py-0.5 rounded-full ${String(x.KodeAkunBeban) === 'PRIVE' ? 'badge-grosir' : 'badge-ecer'}">${String(x.KodeAkunBeban) === 'PRIVE' ? 'PRIVE' : 'TOKO'}</span></div>
-              <div class="text-[11px] text-muted">${esc(String(x.Tanggal || '').slice(0,10))} • ${esc(x.KodeAkunBayar || 'Tunai')}</div></div>
+          ? '<p class="text-muted py-4 text-center">Belum ada catatan pengeluaran / prive.</p>'
+          : list.map(x => `<div class="m3-card-tonal rounded-[18px] p-3 flex justify-between items-center gap-2">
+              <div><div class="font-bold flex items-center gap-1.5">${esc(x.Keterangan)} <span class="text-[10px] px-2 py-0.5 rounded-full ${String(x.KodeAkunBeban) === 'PRIVE' ? 'badge-grosir' : 'badge-ecer'}">${String(x.KodeAkunBeban) === 'PRIVE' ? 'PRIVE' : 'TOKO'}</span></div>
+              <div class="text-[10px] text-muted">${esc(String(x.Tanggal || '').slice(0,10))} • ${esc(x.KodeAkunBayar || 'Tunai')}</div></div>
               <div class="font-bold">${rp(x.Nominal)}</div>
             </div>`).join('');
       } catch (e) { showToast(e.message, true); }
@@ -2284,16 +2706,18 @@
       try {
         const [ap, ar] = await Promise.all([callApi('rptOutstandingPayables'), callApi('rptOutstandingReceivables')]);
         document.getElementById('listUtangUI').innerHTML = (!ap.items || ap.items.length === 0)
-          ? '<p>Tidak ada utang supplier belum lunas.</p>'
-          : `<p class="font-bold mb-1">Total Utang: ${rp(ap.totalHutang)}</p>` + ap.items.map(p => `<div class="m3-card-tonal p-3 flex justify-between items-center gap-2">
-              <div><div class="font-bold">${esc(p.SupplierNama)}</div><div class="text-[11px] text-muted">${esc(p.PembelianID)} • Sisa ${rp(p.SisaHutang)}</div></div>
-              <button onclick="bayarUtangPrompt('${esc(p.PembelianID)}', ${Number(p.SisaHutang) || 0})" class="m3-btn-filled px-3 py-1.5 text-[10px] font-bold">Bayar</button>
+          ? '<p class="text-muted py-4 text-center">Tidak ada utang supplier belum lunas.</p>'
+          : `<div class="m3-card-tonal rounded-2xl p-3 font-bold mb-2 flex justify-between"><span>Total Utang</span><span style="color: var(--md-error);">${rp(ap.totalHutang)}</span></div>` +
+            ap.items.map(p => `<div class="m3-card-tonal rounded-[18px] p-3 flex justify-between items-center gap-2">
+              <div><div class="font-bold">${esc(p.SupplierNama)}</div><div class="text-[10px] text-muted">${esc(p.PembelianID)} • Sisa ${rp(p.SisaHutang)}</div></div>
+              <button onclick="bayarUtangPrompt('${esc(p.PembelianID)}', ${Number(p.SisaHutang) || 0})" class="m3-btn-filled px-3.5 py-1.5 rounded-full text-[10px] font-bold">Bayar</button>
             </div>`).join('');
         document.getElementById('listPiutangUI').innerHTML = (!ar.items || ar.items.length === 0)
-          ? '<p>Tidak ada piutang kasbon belum lunas.</p>'
-          : `<p class="font-bold mb-1">Total Piutang: ${rp(ar.totalPiutang)}</p>` + ar.items.map(t => `<div class="m3-card-tonal p-3 flex justify-between items-center gap-2">
-              <div><div class="font-bold">${esc(t.Pelanggan)}</div><div class="text-[11px] text-muted">${esc(t.ID_Transaksi)} • Sisa ${rp(t.SisaPiutang)}</div></div>
-              <button onclick="bayarPiutangPrompt('${esc(t.ID_Transaksi)}', ${Number(t.SisaPiutang) || 0})" class="m3-btn-filled px-3 py-1.5 text-[10px] font-bold">Terima</button>
+          ? '<p class="text-muted py-4 text-center">Tidak ada piutang kasbon belum lunas.</p>'
+          : `<div class="m3-card-tonal rounded-2xl p-3 font-bold mb-2 flex justify-between"><span>Total Piutang</span><span style="color: var(--md-primary);">${rp(ar.totalPiutang)}</span></div>` +
+            ar.items.map(t => `<div class="m3-card-tonal rounded-[18px] p-3 flex justify-between items-center gap-2">
+              <div><div class="font-bold">${esc(t.Pelanggan)}</div><div class="text-[10px] text-muted">${esc(t.ID_Transaksi)} • Sisa ${rp(t.SisaPiutang)}</div></div>
+              <button onclick="bayarPiutangPrompt('${esc(t.ID_Transaksi)}', ${Number(t.SisaPiutang) || 0})" class="m3-btn-filled px-3.5 py-1.5 rounded-full text-[10px] font-bold">Terima</button>
             </div>`).join('');
       } catch (e) { showToast(e.message, true); }
     }
@@ -2332,17 +2756,223 @@
       try {
         const res = await callApi('ringkasanKeuanganSimple', { startDate, endDate });
         if (!res.ok) return showToast(res.message, true);
-        const card = (label, val, sub) => `<div class="m3-card-tonal p-3.5"><div class="text-[11px] text-muted">${label}</div><div class="text-base font-bold mt-0.5">${rp(val)}</div>${sub ? `<div class="text-[10px] text-muted mt-0.5">${sub}</div>` : ''}</div>`;
+        const asetBersih = (res.asetBersih !== undefined) ? res.asetBersih : (res.nilaiAsetStok + res.totalPiutang - res.totalUtang);
+        const card = (label, val, sub, color) => `<div class="m3-card-tonal rounded-[20px] p-3.5"><div class="text-[11px] text-muted font-medium">${label}</div><div class="text-base font-bold mt-0.5 truncate" ${color ? `style="color:${color};"` : ''}>${rp(val)}</div>${sub ? `<div class="text-[10px] text-muted mt-0.5">${sub}</div>` : ''}</div>`;
         document.getElementById('hasilRingkasanUI').innerHTML =
-          card('Omzet Penjualan', res.omzet) +
-          card('Laba Kotor', res.labaKotor, 'Dari penjualan') +
-          card('Pengeluaran Toko', res.totalBeban, 'Mengurangi laba') +
-          card('Laba Bersih', res.labaBersih, 'Laba Kotor - Beban') +
-          card('Prive / Ambil Pribadi', res.totalPrive, 'Terpisah dari laba') +
-          card('Nilai Aset Stok', res.nilaiAsetStok, 'Stok x modal rata-rata') +
-          card('Utang Supplier', res.totalUtang, 'Belum lunas') +
-          card('Piutang Kasbon', res.totalPiutang, 'Belum dibayar');
+          card('Aset Bersih (Stok+Piutang-Utang)', asetBersih, 'Posisi modal barang', 'var(--md-primary)') +
+          card('Nilai Aset Stok', res.nilaiAsetStok, 'Stok × modal rata-rata') +
+          card('Utang Supplier', res.totalUtang, 'Belum lunas', res.totalUtang > 0 ? 'var(--md-error)' : '') +
+          card('Piutang Kasbon', res.totalPiutang, 'Belum dibayar') +
+          card('Omzet Penjualan', res.omzet, `${startDate || '-'} s/d ${endDate || '-'}`) +
+          card('Laba Bersih', res.labaBersih, 'Laba kotor − beban toko', res.labaBersih < 0 ? 'var(--md-error)' : '#10b981') +
+          card('Kulakan Stok', res.totalKulakan || 0, 'Total belanja periode ini') +
+          card('Beban / Prive', (res.totalBeban || 0) + (res.totalPrive || 0), `Toko ${rp(res.totalBeban)} · Prive ${rp(res.totalPrive)}`);
+
+        renderRingkasanCharts(res);
       } catch (e) { showToast(e.message, true); }
+    }
+
+    function renderRingkasanCharts(res) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#B3C0BB' : '#44504C';
+      const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+
+      const ctx1 = document.getElementById('chartAsetKomposisi');
+      if (ctx1) {
+        if (chartAsetInstance) chartAsetInstance.destroy();
+        chartAsetInstance = new Chart(ctx1, {
+          type: 'doughnut',
+          data: {
+            labels: ['Nilai Aset Stok', 'Piutang Kasbon', 'Utang Supplier'],
+            datasets: [{
+              data: [Math.max(0, res.nilaiAsetStok || 0), Math.max(0, res.totalPiutang || 0), Math.max(0, res.totalUtang || 0)],
+              backgroundColor: [isDark ? '#5CDAC9' : '#006A60', '#F59E0B', '#EF4444'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+              legend: { position: 'bottom', labels: { color: textColor, font: { size: 11 } } },
+              tooltip: { callbacks: { label: c => `${c.label}: ${rp(c.parsed)}` } }
+            }
+          }
+        });
+      }
+
+      const ctx2 = document.getElementById('chartArusUang');
+      if (ctx2) {
+        if (chartArusInstance) chartArusInstance.destroy();
+        chartArusInstance = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: ['Omzet', 'Kulakan', 'Beban', 'Prive', 'Laba Bersih'],
+            datasets: [{
+              data: [res.omzet || 0, res.totalKulakan || 0, res.totalBeban || 0, res.totalPrive || 0, res.labaBersih || 0],
+              backgroundColor: [isDark ? '#5CDAC9' : '#006A60', '#3B82F6', '#F59E0B', '#A855F7', '#10B981'],
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: c => rp(c.parsed.y) } }
+            },
+            scales: {
+              x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: textColor, font: { size: 10 }, callback: v => v >= 1000 ? (v / 1000) + 'rb' : v }, grid: { color: gridColor } }
+            }
+          }
+        });
+      }
+    }
+
+    // ===== KOREKSI STOK CEPAT =====
+    function bukaModalKoreksiStok(kode) {
+      const p = allProduk.find(x => x.kode === kode);
+      if (!p) return;
+      document.getElementById('krkKode').value = p.kode;
+      document.getElementById('krkNamaProduk').innerText = `${p.nama} (stok saat ini: ${p.stok} ${p.satuanEcer})`;
+      document.getElementById('krkMode').value = 'set';
+      document.getElementById('krkQty').value = p.stok;
+      document.getElementById('krkAlasan').value = '';
+      const m = document.getElementById('modalKoreksiStok');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function tutupModalKoreksiStok() {
+      const m = document.getElementById('modalKoreksiStok');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    async function simpanKoreksiStokUI() {
+      const kodeProduk = document.getElementById('krkKode').value;
+      const mode = document.getElementById('krkMode').value;
+      const qty = Math.max(0, Number(document.getElementById('krkQty').value) || 0);
+      const alasan = document.getElementById('krkAlasan').value.trim() || 'Koreksi stok';
+      showLoading('Mengoreksi stok...');
+      try {
+        const res = await callApi('koreksiStok', { payload: { kodeProduk, mode, qty, alasan } });
+        hideLoading();
+        if (!res.ok) return showToast(res.message, true);
+        if (res.produk) { allProduk = res.produk; renderKasirProduk(); renderTabelProduk(); }
+        tutupModalKoreksiStok();
+        showToast(res.message);
+      } catch (e) { hideLoading(); showToast(e.message, true); }
+    }
+
+    // ===== AI AUDIT CHATBOT (STATELESS — RESET SETIAP DITUTUP) =====
+    function toggleAiDrawer(forceState) {
+      const drawer = document.getElementById('aiDrawer');
+      const backdrop = document.getElementById('aiDrawerBackdrop');
+      const isOpen = !drawer.classList.contains('hidden');
+      const open = typeof forceState === 'boolean' ? forceState : !isOpen;
+      if (open) {
+        drawer.classList.remove('hidden');
+        drawer.classList.add('flex');
+        backdrop.classList.remove('hidden');
+        setAiPeriode(aiPeriodDays);
+        renderAiEmptyState();
+        setTimeout(() => document.getElementById('aiInput').focus(), 100);
+      } else {
+        drawer.classList.add('hidden');
+        drawer.classList.remove('flex');
+        backdrop.classList.add('hidden');
+        // Reset total (tanpa history)
+        document.getElementById('aiMessages').innerHTML = '';
+        document.getElementById('aiInput').value = '';
+      }
+    }
+
+    function setAiPeriode(days) {
+      aiPeriodDays = days;
+      [1, 7, 30].forEach(d => {
+        const b = document.getElementById('ai-p-' + d);
+        if (b) b.className = (d === days ? 'px-2.5 py-1 rounded-full filter-active font-semibold' : 'px-2.5 py-1 rounded-full m3-card-tonal font-semibold');
+      });
+      const end = new Date();
+      const start = new Date();
+      start.setDate(end.getDate() - (days - 1));
+      document.getElementById('aiEnd').value = end.toISOString().slice(0, 10);
+      document.getElementById('aiStart').value = start.toISOString().slice(0, 10);
+    }
+
+    function renderAiEmptyState() {
+      const box = document.getElementById('aiMessages');
+      if (box.innerHTML.trim()) return;
+      const prompts = [
+        'Kulakan apa saja minggu ini?',
+        'Cek produk yang modalnya aneh atau rugi',
+        'Ringkasan beban toko dan prive pribadi',
+        'Stok apa saja yang hampir habis?'
+      ];
+      box.innerHTML = `<div class="space-y-3 py-4">
+        <div class="m3-card-tonal rounded-[20px] p-3.5 text-xs space-y-1">
+          <div class="font-bold">Halo! Aku Asisten Audit Toko An-Nur</div>
+          <p class="text-muted text-[11px]">Tanya apa saja soal penjualan, kulakan, beban, atau stok sesuai periode di atas. Chat otomatis hilang saat jendela ini ditutup.</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${prompts.map(q => `<button type="button" onclick="kirimCepatAi('${esc(q)}')" class="m3-card-tonal px-3 py-2 rounded-2xl text-[11px] font-semibold text-left hover:opacity-85 transition">${esc(q)}</button>`).join('')}
+        </div>
+      </div>`;
+    }
+
+    function formatAiText(raw) {
+      let s = esc(String(raw || ''));
+      s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+      s = s.replace(/\n/g, '<br>');
+      return s;
+    }
+
+    function appendAiBubble(role, htmlContent) {
+      const box = document.getElementById('aiMessages');
+      if (box.querySelector('.py-4')) box.innerHTML = '';
+      const wrap = document.createElement('div');
+      wrap.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+      wrap.innerHTML = role === 'user'
+        ? `<div class="max-w-[85%] rounded-[18px] px-3.5 py-2.5 text-xs font-medium" style="background: var(--md-primary); color: var(--md-on-primary);">${htmlContent}</div>`
+        : `<div class="max-w-[92%] m3-card-tonal rounded-[18px] px-3.5 py-2.5 text-xs leading-relaxed">${htmlContent}</div>`;
+      box.appendChild(wrap);
+      box.scrollTop = box.scrollHeight;
+      return wrap;
+    }
+
+    function kirimCepatAi(text) {
+      document.getElementById('aiInput').value = text;
+      kirimPertanyaanAi(new Event('submit'));
+    }
+
+    async function kirimPertanyaanAi(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      const input = document.getElementById('aiInput');
+      const btn = document.getElementById('aiSendBtn');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      appendAiBubble('user', esc(q));
+      const loadingEl = appendAiBubble('ai', '<span class="text-muted">Mengecek data toko & menganalisis...</span>');
+      btn.disabled = true;
+      try {
+        const res = await callApi('aiAudit', {
+          question: q,
+          startDate: document.getElementById('aiStart').value,
+          endDate: document.getElementById('aiEnd').value
+        });
+        loadingEl.remove();
+        if (!res.ok) appendAiBubble('ai', `<span style="color: var(--md-error);">${esc(res.message || 'Gagal memproses.')}</span>`);
+        else appendAiBubble('ai', formatAiText(res.answer));
+      } catch (err) {
+        loadingEl.remove();
+        appendAiBubble('ai', `<span style="color: var(--md-error);">${esc(err.message)}</span>`);
+      } finally {
+        btn.disabled = false;
+      }
     }
   </script>
 </body>

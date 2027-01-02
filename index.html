@@ -216,14 +216,35 @@
     .badge-grosir { background: var(--md-grosir-bg); color: var(--md-grosir-text); }
     .badge-ecer { background: var(--md-primary-container); color: var(--md-on-primary-container); }
 
+    /* MD3 Switch Toggle */
+    .m3-switch {
+      position: relative; display: inline-flex; align-items: center; cursor: pointer;
+    }
+    .m3-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .m3-switch-track {
+      width: 44px; height: 24px; border-radius: 9999px;
+      background: var(--md-outline-variant);
+      position: relative; transition: background-color 0.2s ease;
+      display: inline-block; flex-shrink: 0;
+    }
+    .m3-switch-thumb {
+      width: 18px; height: 18px; border-radius: 9999px;
+      background: #FFFFFF; position: absolute; top: 3px; left: 3px;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.28);
+    }
+    .m3-switch input:checked + .m3-switch-track { background: var(--md-primary); }
+    .m3-switch input:checked + .m3-switch-track .m3-switch-thumb { transform: translateX(20px); }
+
+    @page { size: 58mm auto; margin: 0mm; }
     @media print {
       body * { visibility: hidden !important; }
       #strukPrintArea, #strukPrintArea * { visibility: visible !important; }
       #strukPrintArea {
-        position: fixed; left: 0; top: 0; width: 58mm; padding: 3mm;
+        position: fixed; left: 0; top: 0; width: 58mm; padding: 1.2mm 1.6mm !important; margin: 0 !important;
         background: #fff !important; color: #000 !important;
-        font-family: 'Courier New', monospace; font-size: 11px; line-height: 1.3;
-        border: none !important;
+        font-family: 'Courier New', monospace; font-size: 13px !important; line-height: 1.3 !important; font-weight: 600 !important;
+        border: none !important; border-radius: 0 !important;
       }
       .no-print { display: none !important; }
     }
@@ -516,6 +537,19 @@
             <span class="material-symbols-rounded text-sm">sync</span>Hitung Ulang Laba
           </button>
         </div>
+      </div>
+
+      <!-- Banner Peringatan Kuning AI (auto-cek tiap 12 jam) -->
+      <div id="aiAnomalyBanner" class="hidden rounded-[22px] p-3.5 border border-amber-400/50 text-xs space-y-1.5" style="background: rgba(245, 158, 11, 0.14); color: var(--md-on-surface);">
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-bold flex items-center gap-1.5 text-amber-600 dark:text-amber-300">
+            <span class="material-symbols-rounded text-lg">warning</span>
+            <span>Peringatan AI (Audit 12 Jam)</span>
+          </div>
+          <button onclick="cekAnomaliAiOtomatis(true)" class="text-[11px] font-semibold underline text-amber-700 dark:text-amber-300">Cek Ulang</button>
+        </div>
+        <ul id="aiAnomalyList" class="list-disc pl-5 space-y-0.5 text-[11px]"></ul>
+        <p id="aiAnomalyTime" class="text-[10px] text-muted"></p>
       </div>
 
       <!-- KPI Cards -->
@@ -1009,7 +1043,7 @@
         </div>
         <div>
           <label class="block text-xs text-muted font-medium mb-1">Kategori Barang</label>
-          <input id="prodKategori" type="text" placeholder="Minyak / Beras" class="m3-input px-3 py-1.5" />
+          <input id="prodKategori" list="listKategoriDatalist" type="text" placeholder="Pilih / ketik kategori" class="m3-input px-3 py-2 rounded-2xl" /><datalist id="listKategoriDatalist"></datalist>
         </div>
         <div class="col-span-2">
           <label class="block text-xs text-muted font-medium mb-1">Nama Produk *</label>
@@ -1027,9 +1061,12 @@
 
         <!-- Toggle Multi-Satuan / Grosir -->
         <div class="col-span-2 m3-card-tonal p-3 space-y-2.5">
-          <label class="flex items-center justify-between cursor-pointer">
+          <label class="flex items-center justify-between cursor-pointer gap-2">
             <span class="text-xs font-bold">Punya Satuan Grosir / Kemasan?</span>
-            <input id="prodPunyaGrosir" type="checkbox" onchange="toggleBoxGrosir()" class="w-4 h-4 accent-[#006A60]" />
+            <span class="m3-switch">
+              <input id="prodPunyaGrosir" type="checkbox" onchange="toggleBoxGrosir()" />
+              <span class="m3-switch-track"><span class="m3-switch-thumb"></span></span>
+            </span>
           </label>
           <div id="boxGrosirFields" class="hidden grid grid-cols-2 gap-2">
             <div>
@@ -1075,32 +1112,40 @@
   <!-- MODAL STRUK PROFESIONAL -->
   <div id="modalStruk" class="fixed inset-0 bg-black/65 hidden items-center justify-center z-50 p-4">
     <div class="m3-card rounded-[28px] shadow-2xl w-full max-w-xs p-5 space-y-3 max-h-[92vh] overflow-y-auto">
-      <div id="strukPrintArea" class="text-[11px] font-mono text-black bg-white p-3.5 border border-dashed border-slate-300 rounded-2xl"></div>
+      <div id="strukPrintArea" class="text-[13px] leading-snug font-mono font-semibold text-black bg-white p-2.5 border border-dashed border-slate-300 rounded-2xl"></div>
       <div class="grid grid-cols-2 gap-2 no-print">
-        <button id="btnShareWaPng" onclick="shareStrukFile('png')" class="py-2.5 rounded-full text-xs bg-emerald-600 text-white font-semibold flex items-center justify-center gap-1">
-          <span class="material-symbols-rounded text-base">image</span>WA Foto
+        <button onclick="bukaOpsiStruk('download')" class="m3-btn-tonal py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5">
+          <span class="material-symbols-rounded text-base">download</span>Download
         </button>
-        <button id="btnShareWaPdf" onclick="shareStrukFile('pdf')" class="py-2.5 rounded-full text-xs bg-teal-700 text-white font-semibold flex items-center justify-center gap-1">
-          <span class="material-symbols-rounded text-base">picture_as_pdf</span>WA PDF
+        <button onclick="bukaOpsiStruk('wa')" class="py-2.5 rounded-full text-xs bg-emerald-600 text-white font-semibold flex items-center justify-center gap-1.5">
+          <span class="material-symbols-rounded text-base">share</span>WA
         </button>
-        <button onclick="downloadStrukFile('png')" class="m3-btn-tonal py-2 text-xs font-semibold flex items-center justify-center gap-1">
-          <span class="material-symbols-rounded text-base">download</span>PNG
+        <button onclick="bukaOpsiStruk('print')" class="m3-btn-filled py-2.5 text-xs font-bold flex items-center justify-center gap-1.5">
+          <span class="material-symbols-rounded text-base">print</span>Print
         </button>
-        <button onclick="downloadStrukFile('pdf')" class="m3-btn-tonal py-2 text-xs font-semibold flex items-center justify-center gap-1">
-          <span class="material-symbols-rounded text-base">download</span>PDF
+        <button onclick="tutupModalStruk()" class="m3-btn-tonal py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5">
+          <span class="material-symbols-rounded text-base">close</span>Tutup
         </button>
-      </div>
-      <div class="flex gap-2 no-print">
-        <button onclick="window.print()" class="m3-btn-filled flex-1 py-2.5 text-xs font-semibold flex items-center justify-center gap-1">
-          <span class="material-symbols-rounded text-base">print</span>Cetak
-        </button>
-        <button onclick="tutupModalStruk()" class="m3-btn-tonal px-4 py-2.5 text-xs font-semibold">Tutup</button>
       </div>
     </div>
   </div>
 
 
 
+
+
+  <!-- MODAL PILIHAN STRUK (DOWNLOAD / WA / PRINT — MD3) -->
+  <div id="modalOpsiStruk" onclick="if(event.target===this) tutupOpsiStruk()" class="fixed inset-0 bg-black/55 backdrop-blur-sm hidden items-center justify-center p-4 z-[60] no-print">
+    <div class="m3-card rounded-[28px] w-full max-w-xs p-5 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="opsiStrukTitle" class="font-bold text-sm">Pilih Opsi</h3>
+        <button onclick="tutupOpsiStruk()" class="m3-btn-tonal w-8 h-8 flex items-center justify-center">
+          <span class="material-symbols-rounded text-base">close</span>
+        </button>
+      </div>
+      <div id="opsiStrukList" class="grid grid-cols-1 gap-2"></div>
+    </div>
+  </div>
 
   <!-- MODAL KONFIRMASI UNIVERSAL (MD3 — TANPA CONFIRM BAWAAN BROWSER) -->
   <div id="modalConfirmMD3" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50 no-print">
@@ -1895,12 +1940,18 @@
            <div class="flex justify-between font-semibold"><span>Kembali</span><span>${Number(trx.kembalian).toLocaleString('id-ID')}</span></div>`;
 
       document.getElementById('strukPrintArea').innerHTML = `
-        <div class="text-center border-b border-dashed border-black pb-2 mb-2">
-          <div class="font-bold text-[13px] tracking-wide uppercase">${esc(pengaturan.namaToko)}</div>
-          <div class="text-[10px]">${esc(pengaturan.alamat)}</div>
-          <div class="text-[10px]">Telp/WA: ${esc(pengaturan.telepon)}</div>
+        <div class="text-center border-b border-dashed border-black pb-1.5 mb-1.5">
+          <svg viewBox="0 0 100 100" class="w-11 h-11 mx-auto mb-0.5" xmlns="http://www.w3.org/2000/svg">
+            <path d="M50 12 L20 36 L20 74 C20 84, 30 84, 34 75 L46 48 C48 44, 51 44, 54 48 L66 75 C70 84, 80 84, 80 74 L80 36 Z" fill="none" stroke="#000" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+            <path d="M67 74 L67 48" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round"/>
+            <path d="M39 65 L57 65" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/>
+            <path d="M50 21 L52.6 29.4 L61 32 L52.6 34.6 L50 43 L47.4 34.6 L39 32 L47.4 29.4 Z" fill="#000"/>
+          </svg>
+          <div class="font-bold text-[15px] tracking-wide uppercase leading-tight">${esc(pengaturan.namaToko)}</div>
+          <div class="text-[11px] leading-tight">${esc(pengaturan.alamat)}</div>
+          <div class="text-[11px] leading-tight">WA: ${esc(pengaturan.telepon)}</div>
         </div>
-        <div class="text-[10px] mb-2 border-b border-dashed border-black pb-2 space-y-0.5">
+        <div class="text-[11px] mb-1.5 border-b border-dashed border-black pb-1.5 space-y-0.5">
           <div class="flex justify-between"><span>No. Nota</span><span>${esc(trx.idTrx)}</span></div>
           <div class="flex justify-between"><span>Waktu</span><span>${esc(trx.tanggal)} ${esc(trx.waktu)}</span></div>
           <div class="flex justify-between"><span>Pelanggan</span><span>${esc(trx.pelanggan)}</span></div>
@@ -1911,7 +1962,7 @@
           <div class="flex justify-between text-[10px]"><span>Total Item</span><span>${totalItem} item</span></div>
           <div class="flex justify-between"><span>Subtotal</span><span>${Number(trx.subtotal).toLocaleString('id-ID')}</span></div>
           ${penyHtml}
-          <div class="flex justify-between font-bold text-[12px] pt-1 border-t border-dotted border-black">
+          <div class="flex justify-between font-bold text-[15px] pt-1 border-t border-dotted border-black">
             <span>TOTAL</span><span>Rp ${Number(trx.totalAkhir ?? trx.total).toLocaleString('id-ID')}</span>
           </div>
           ${statusBayar}
@@ -2161,6 +2212,8 @@
       const isEdit = Boolean(kode);
       document.getElementById('prodIsEdit').value = isEdit ? 'true' : 'false';
       document.getElementById('modalProdukTitle').innerText = isEdit ? 'Edit Produk' : 'Tambah Produk';
+      const dlKat = document.getElementById('listKategoriDatalist');
+      if (dlKat) { const kats = [...new Set(allProduk.map(p => (p.kategori || '').trim()).filter(Boolean))].sort(); dlKat.innerHTML = kats.map(k => `<option value="${esc(k)}"></option>`).join(''); }
       document.getElementById('prodKode').readOnly = isEdit;
       if (isEdit) {
         const p = allProduk.find(x => x.kode === kode);
@@ -2490,6 +2543,8 @@
 
       // Riwayat Transaksi (dengan slider hari & filter jam)
       renderRiwayatFiltered();
+      // Cek peringatan AI otomatis (cache 12 jam)
+      cekAnomaliAiOtomatis(false);
 
       if (l.chartDaily) renderChart(l.chartDaily);
     }
@@ -3175,8 +3230,14 @@
           endDate: document.getElementById('aiEnd').value
         });
         loadingEl.remove();
-        if (!res.ok) appendAiBubble('ai', `<span style="color: var(--md-error);">${esc(res.message || 'Gagal memproses.')}</span>`);
-        else appendAiBubble('ai', formatAiText(res.answer));
+        if (!res.ok) {
+          appendAiBubble('ai', `<span style="color: var(--md-error);">${esc(res.message || 'Gagal memproses.')}</span>`);
+        } else {
+          appendAiBubble('ai', formatAiText(res.answer));
+          if (Array.isArray(res.actions) && res.actions.length > 0) {
+            renderAiActionCards(res.actions);
+          }
+        }
       } catch (err) {
         loadingEl.remove();
         appendAiBubble('ai', `<span style="color: var(--md-error);">${esc(err.message)}</span>`);
@@ -3184,6 +3245,248 @@
         btn.disabled = false;
       }
     }
+
+    // ===== AI ACTION CARDS (KONFIRMASI MANUAL SEBELUM EKSEKUSI) =====
+    let aiPendingActions = [];
+    function renderAiActionCards(actions) {
+      const box = document.getElementById('aiMessages');
+      actions.forEach((act, idx) => {
+        const key = aiPendingActions.push(act) - 1;
+        const wrap = document.createElement('div');
+        wrap.className = 'flex justify-start';
+        wrap.innerHTML = `<div class="max-w-[92%] w-full rounded-[18px] p-3 border text-xs space-y-2" style="background: var(--md-surface-card); border-color: var(--md-primary);">
+          <div class="font-bold flex items-center gap-1" style="color: var(--md-primary);"><span class="material-symbols-rounded text-base">auto_fix_high</span>Usulan Aksi AI</div>
+          <div>${esc(act.label || act.type)}</div>
+          <div class="flex gap-2">
+            <button type="button" onclick="terapkanAksiAi(${key}, this)" class="m3-btn-filled px-3.5 py-1.5 rounded-full text-[11px] font-bold">Terapkan</button>
+            <button type="button" onclick="this.closest('.flex.justify-start').remove()" class="m3-btn-tonal px-3 py-1.5 rounded-full text-[11px] font-semibold">Abaikan</button>
+          </div>
+        </div>`;
+        box.appendChild(wrap);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function terapkanAksiAi(key, btnEl) {
+      const act = aiPendingActions[key];
+      if (!act) return;
+      btnEl.disabled = true;
+      btnEl.innerText = 'Memproses...';
+      try {
+        let res;
+        if (act.type === 'koreksi_stok') {
+          res = await callApi('koreksiStok', { payload: act.payload || {} });
+        } else {
+          const item = Object.assign({}, act.payload || {});
+          item.isEdit = act.type === 'update_produk';
+          res = await callApi('simpanProduk', { item });
+        }
+        if (res && res.ok) {
+          if (res.produk) { allProduk = res.produk; renderKasirProduk(); renderTabelProduk(); }
+          btnEl.innerText = 'Selesai';
+          showToast(res.message || 'Berhasil diterapkan!');
+        } else {
+          btnEl.disabled = false;
+          btnEl.innerText = 'Terapkan';
+          showToast((res && res.message) || 'Gagal menerapkan aksi.', true);
+        }
+      } catch (e) {
+        btnEl.disabled = false;
+        btnEl.innerText = 'Terapkan';
+        showToast(e.message, true);
+      }
+    }
+
+    // ===== CEK ANOMALI OTOMATIS TIAP 12 JAM (BANNER KUNING LAPORAN) =====
+    async function cekAnomaliAiOtomatis(force) {
+      const CACHE_KEY = 'annur_anomali_cache_v1';
+      const TTL_MS = 12 * 60 * 60 * 1000; // 12 jam
+      const banner = document.getElementById('aiAnomalyBanner');
+      const listEl = document.getElementById('aiAnomalyList');
+      const timeEl = document.getElementById('aiAnomalyTime');
+      if (!banner || !listEl) return;
+
+      let data = null;
+      if (!force) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+          if (cached && (Date.now() - cached.ts) < TTL_MS) data = cached.data;
+        } catch (e) {}
+      }
+
+      if (!data) {
+        try {
+          const res = await callApi('aiCheckAnomali', {});
+          if (res && res.ok) {
+            data = res;
+            localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: res }));
+          }
+        } catch (e) { return; }
+      }
+
+      if (!data || !Array.isArray(data.warnings) || data.warnings.length === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+      listEl.innerHTML = data.warnings.map(w => `<li>${esc(w)}</li>`).join('');
+      if (timeEl && data.checkedAt) {
+        const dt = new Date(data.checkedAt);
+        timeEl.innerText = 'Dicek: ' + (isNaN(dt) ? data.checkedAt : dt.toLocaleString('id-ID')) + ' · Otomatis cek ulang tiap 12 jam';
+      }
+      banner.classList.remove('hidden');
+    }
+
+    // ===== DIRECT PRINT WEB BLUETOOTH ESC/POS (WOYA WP583 — 58MM) =====
+    let btPrinterChar = null;
+    async function printBluetoothWP583() {
+      if (!lastStrukData) return showToast('Belum ada data struk.', true);
+      if (!navigator.bluetooth) {
+        return showToast('Web Bluetooth tidak didukung di browser ini. Gunakan Chrome Android/Desktop atau tombol Cetak Biasa.', true);
+      }
+      try {
+        if (!btPrinterChar) {
+          showLoading('Menghubungkan ke Woya WP583...');
+          const device = await navigator.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: [
+              '000018f0-0000-1000-8000-00805f9b34fb',
+              '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+              'e7810a71-73ae-499d-8c15-faa9aef0c3f2'
+            ]
+          });
+          const server = await device.gatt.connect();
+          const services = await server.getPrimaryServices();
+          for (const svc of services) {
+            const chars = await svc.getCharacteristics();
+            const found = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
+            if (found) { btPrinterChar = found; break; }
+          }
+          device.addEventListener('gattserverdisconnected', () => { btPrinterChar = null; });
+          hideLoading();
+          if (!btPrinterChar) return showToast('Karakteristik printer Bluetooth tidak ditemukan.', true);
+        }
+
+        const escpos = buildEscPosStruk(lastStrukData);
+        const chunkSize = 100;
+        for (let i = 0; i < escpos.length; i += chunkSize) {
+          const chunk = escpos.slice(i, i + chunkSize);
+          if (btPrinterChar.properties.writeWithoutResponse) {
+            await btPrinterChar.writeValueWithoutResponse(chunk);
+          } else {
+            await btPrinterChar.writeValue(chunk);
+          }
+        }
+        showToast('Struk dikirim langsung ke Woya WP583!');
+      } catch (err) {
+        hideLoading();
+        btPrinterChar = null;
+        if (err && err.name !== 'NotFoundError') showToast('Gagal print BT: ' + err.message, true);
+      }
+    }
+
+    function buildEscPosStruk(trx) {
+      const W = 32; // Lebar 58mm standar ESC/POS
+      const pad = (l, r) => {
+        const sL = String(l), sR = String(r);
+        const sp = Math.max(1, W - sL.length - sR.length);
+        return (sL + ' '.repeat(sp) + sR).slice(0, W) + '\n';
+      };
+      const line = '-'.repeat(W) + '\n';
+      let out = '';
+      const bytes = [];
+      const enc = new TextEncoder();
+      const push = arr => arr.forEach(b => bytes.push(b));
+      const text = s => push(enc.encode(s));
+
+      // Init + Center + Bold + Double height title
+      push([0x1B, 0x40, 0x1B, 0x61, 0x01, 0x1B, 0x45, 0x01, 0x1D, 0x21, 0x01]);
+      text((pengaturan.namaToko || 'TOKO SEMBAKO AN-NUR').toUpperCase() + '\n');
+      push([0x1D, 0x21, 0x00, 0x1B, 0x45, 0x00]);
+      if (pengaturan.alamat) text(pengaturan.alamat + '\n');
+      if (pengaturan.telepon) text('WA: ' + pengaturan.telepon + '\n');
+
+      // Left align metadata
+      push([0x1B, 0x61, 0x00]);
+      text(line);
+      text(pad('Nota', trx.idTrx || '-'));
+      text(pad('Tgl', (trx.tanggal || '') + ' ' + (trx.waktu || '').slice(0, 5)));
+      text(pad('Plg', trx.pelanggan || 'Umum'));
+      text(line);
+
+      (trx.items || []).forEach(i => {
+        text((i.nama || '') + (i.tipeHarga === 'Grosir' ? ' [G]' : '') + '\n');
+        text(pad(`  ${i.qty} ${i.satuan} x ${Number(i.hargaSatuan).toLocaleString('id-ID')}`, Number(i.qty * i.hargaSatuan).toLocaleString('id-ID')));
+      });
+
+      text(line);
+      text(pad('Subtotal', Number(trx.subtotal || 0).toLocaleString('id-ID')));
+      (trx.penyesuaian || []).forEach(p => {
+        text(pad(p.nama || 'Adj', (p.jenis === 'diskon' ? '-' : '+') + Number(p.nominal || 0).toLocaleString('id-ID')));
+      });
+
+      push([0x1B, 0x45, 0x01, 0x1D, 0x21, 0x01]);
+      text(pad('TOTAL', 'Rp ' + Number(trx.totalAkhir ?? trx.total ?? 0).toLocaleString('id-ID')));
+      push([0x1D, 0x21, 0x00, 0x1B, 0x45, 0x00]);
+
+      if (trx.metode === 'Kasbon') {
+        text(pad('STATUS', 'BELUM LUNAS'));
+      } else {
+        text(pad(`Bayar (${trx.metode})`, Number(trx.bayar || 0).toLocaleString('id-ID')));
+        text(pad('Kembali', Number(trx.kembalian || 0).toLocaleString('id-ID')));
+      }
+
+      if (pengaturan.bankNorek) {
+        text(line);
+        push([0x1B, 0x61, 0x01]);
+        text(`Transfer ${pengaturan.bankNama || 'BCA'} ${pengaturan.bankNorek}\n`);
+        text(`a.n. ${pengaturan.bankAtasNama || ''}\n`);
+      }
+
+      text(line);
+      push([0x1B, 0x61, 0x01]);
+      text((pengaturan.footerStruk || 'Terima kasih!') + '\n\n\n\n');
+      push([0x1D, 0x56, 0x41, 0x03]); // Cut jika printer support
+      return new Uint8Array(bytes);
+    }
+
+
+    function bukaOpsiStruk(jenis) {
+      const titleEl = document.getElementById('opsiStrukTitle');
+      const listEl = document.getElementById('opsiStrukList');
+      const itemBtn = (icon, label, sub, fn, filled) =>
+        `<button type="button" onclick="tutupOpsiStruk(); ${fn}" class="${filled ? 'm3-btn-filled' : 'm3-btn-tonal'} w-full px-4 py-3 rounded-2xl text-left flex items-center gap-3">
+          <span class="material-symbols-rounded text-xl">${icon}</span>
+          <span><span class="block text-xs font-bold leading-tight">${label}</span><span class="block text-[10px] opacity-80">${sub}</span></span>
+        </button>`;
+
+      if (jenis === 'download') {
+        titleEl.innerText = 'Download Struk';
+        listEl.innerHTML =
+          itemBtn('image', 'PNG', 'Simpan sebagai gambar nota', "downloadStrukFile('png')", true) +
+          itemBtn('picture_as_pdf', 'PDF', 'Simpan sebagai dokumen PDF', "downloadStrukFile('pdf')", false);
+      } else if (jenis === 'wa') {
+        titleEl.innerText = 'Kirim via WhatsApp';
+        listEl.innerHTML =
+          itemBtn('image', 'PNG (Foto)', 'Bagikan gambar struk ke WA', "shareStrukFile('png')", true) +
+          itemBtn('picture_as_pdf', 'PDF (Dokumen)', 'Bagikan file PDF ke WA', "shareStrukFile('pdf')", false);
+      } else if (jenis === 'print') {
+        titleEl.innerText = 'Pilih Printer';
+        listEl.innerHTML =
+          itemBtn('bluetooth_connected', 'Woya WP583', 'Direct print Bluetooth 58mm', 'printBluetoothWP583()', true) +
+          itemBtn('print', 'Universal', 'Dialog cetak browser / USB', 'window.print()', false);
+      }
+
+      const m = document.getElementById('modalOpsiStruk');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function tutupOpsiStruk() {
+      const m = document.getElementById('modalOpsiStruk');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
   </script>
 </body>
 </html>

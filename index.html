@@ -227,6 +227,27 @@
       }
       .no-print { display: none !important; }
     }
+
+    select.m3-input {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 2.25rem !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23006A60' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.65rem center;
+      background-size: 1.05rem;
+      cursor: pointer;
+    }
+    html.dark select.m3-input {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%235CDAC9' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+    select.m3-input option {
+      background: var(--md-surface-card);
+      color: var(--md-on-surface);
+      padding: 10px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="pt-20 pb-44 lg:pb-10">
@@ -370,8 +391,8 @@
       </div>
 
       <!-- Keranjang -->
-      <div id="panelKeranjang" class="lg:col-span-5 xl:col-span-4 min-w-0">
-        <div class="m3-card p-4 space-y-3.5 lg:sticky lg:top-20">
+      <div id="panelKeranjang" class="lg:col-span-5 xl:col-span-4 min-w-0 lg:self-start lg:sticky lg:top-20">
+        <div class="m3-card p-4 space-y-3.5 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
           <div class="flex justify-between items-center pb-2.5" style="border-bottom: 1px solid var(--md-outline);">
             <h2 class="font-bold text-sm sm:text-base flex items-center gap-1.5">
               <span class="material-symbols-rounded text-xl" style="color: var(--md-primary);">shopping_cart</span>
@@ -454,6 +475,11 @@
           <input id="searchProduk" type="text" placeholder="Cari produk..." oninput="renderTabelProduk()"
             class="m3-input pl-10 pr-3 py-2.5 text-sm rounded-full" />
         </div>
+        <button id="btnFilterAnomali" onclick="toggleFilterAnomaliProduk()" class="m3-btn-tonal px-3 py-2.5 text-xs font-semibold shrink-0 flex items-center gap-1" title="Tampilkan hanya barang modal > harga jual">
+          <span class="material-symbols-rounded text-base">warning</span>
+          <span class="hidden sm:inline">Anomali</span>
+          <span id="badgeAnomaliCount" class="px-1.5 py-0.2 rounded-full text-[10px] font-bold" style="background: var(--md-error-container); color: var(--md-on-error-container);">0</span>
+        </button>
         <button onclick="bukaModalProduk(null)" class="m3-btn-filled px-4 py-2.5 text-xs sm:text-sm font-semibold shrink-0 flex items-center gap-1">
           <span class="material-symbols-rounded text-lg">add</span>Produk
         </button>
@@ -518,7 +544,7 @@
       <!-- Grafik Harian -->
       <div class="m3-card p-4 space-y-2">
         <div class="flex justify-between items-center">
-          <h3 class="font-bold text-sm">Grafik Omzet vs Laba Harian</h3>
+          <h3 class="font-bold text-sm">Grafik Harian (Omzet, Laba, Beban, Kulakan)</h3>
           <button onclick="gantiPeriodeLaporan(hariAktif)" class="text-xs font-semibold" style="color: var(--md-primary);">Refresh</button>
         </div>
         <div class="relative w-full h-56 sm:h-64">
@@ -1075,6 +1101,26 @@
 
 
 
+
+  <!-- MODAL KONFIRMASI UNIVERSAL (MD3 — TANPA CONFIRM BAWAAN BROWSER) -->
+  <div id="modalConfirmMD3" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50 no-print">
+    <div class="m3-card rounded-[28px] w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <div class="flex items-start gap-3">
+        <div id="md3ConfirmIconWrap" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background: var(--md-error-container); color: var(--md-on-error-container);">
+          <span id="md3ConfirmIcon" class="material-symbols-rounded text-xl">help</span>
+        </div>
+        <div class="min-w-0">
+          <h3 id="md3ConfirmTitle" class="font-bold text-sm">Konfirmasi</h3>
+          <p id="md3ConfirmMsg" class="text-xs text-muted mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex gap-2 justify-end pt-1">
+        <button id="md3ConfirmCancel" class="m3-btn-tonal px-4 py-2 rounded-full text-xs font-semibold">Batal</button>
+        <button id="md3ConfirmOk" class="m3-btn-filled px-5 py-2 rounded-full text-xs font-bold">Ya, Lanjut</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL KONFIRMASI HITUNG ULANG LABA (MD3) -->
   <div id="modalHitungUlang" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div class="m3-card rounded-[28px] w-full max-w-sm p-5 space-y-4 shadow-xl">
@@ -1198,7 +1244,7 @@
 
   <script>
     // Tempel URL Web App Google Apps Script kamu di sini (opsional, juga bisa diatur lewat tombol "Koneksi Server API")
-    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycby9Yz8MN0x7QY4Xb2kQ-8D26CIKa33di2xSD7O0pTmgIn5rncUpklBqX7K0RPwqdOyYxA/exec';
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbw5hNnWHVK-mFSxi_6MlkrS9bZY7nxqrusXat5h1osJQTL9hNT0Lc1CI_EklU19fpcnsw/exec';
 
     let allProduk = [];
     let cart = [];
@@ -1254,6 +1300,41 @@
       document.documentElement.classList.toggle('dark', isDark);
       document.getElementById('themeIcon').innerText = isDark ? 'light_mode' : 'dark_mode';
     }
+
+    function md3Confirm({ title = 'Konfirmasi', message = '', okText = 'Ya, Lanjut', danger = false, icon = 'help' }) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('modalConfirmMD3');
+        document.getElementById('md3ConfirmTitle').innerText = title;
+        document.getElementById('md3ConfirmMsg').innerText = message;
+        document.getElementById('md3ConfirmIcon').innerText = icon;
+        const wrap = document.getElementById('md3ConfirmIconWrap');
+        const okBtn = document.getElementById('md3ConfirmOk');
+        if (danger) {
+          wrap.style.background = 'var(--md-error-container)';
+          wrap.style.color = 'var(--md-on-error-container)';
+          okBtn.style.background = 'var(--md-error)';
+          okBtn.style.color = '#fff';
+        } else {
+          wrap.style.background = 'var(--md-primary-container)';
+          wrap.style.color = 'var(--md-on-primary-container)';
+          okBtn.style.background = 'var(--md-primary)';
+          okBtn.style.color = 'var(--md-on-primary)';
+        }
+        okBtn.innerText = okText;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        const done = val => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          okBtn.onclick = null;
+          document.getElementById('md3ConfirmCancel').onclick = null;
+          resolve(val);
+        };
+        okBtn.onclick = () => done(true);
+        document.getElementById('md3ConfirmCancel').onclick = () => done(false);
+      });
+    }
+
     function toggleDarkMode() {
       const isDark = document.documentElement.classList.toggle('dark');
       localStorage.setItem('annur_theme', isDark ? 'dark' : 'light');
@@ -1415,7 +1496,7 @@
     async function hapusSatuan(nama) {
       const list = getDaftarSatuan().filter(s => s !== nama);
       if (list.length === 0) return showToast('Minimal 1 satuan harus ada!', true);
-      if (!confirm(`Hapus satuan "${nama}" dari daftar?`)) return;
+      if (!(await md3Confirm({ title: 'Hapus Satuan?', message: `Satuan "${nama}" akan dihapus dari daftar.`, okText: 'Hapus', danger: true, icon: 'delete' }))) return;
       showLoading('Menghapus satuan...');
       try {
         const res = await callApi('simpanSatuan', { daftarSatuan: list });
@@ -2010,9 +2091,36 @@
       }
     }
 
+    let filterAnomaliOnly = false;
+    function isProdukAnomali(p) {
+      return (Number(p.hargaBeliEcer) > Number(p.hargaEcer) && Number(p.hargaEcer) > 0) || (Number(p.hargaEcer) > 0 && Number(p.hargaEcer) < 500);
+    }
+    function toggleFilterAnomaliProduk() {
+      filterAnomaliOnly = !filterAnomaliOnly;
+      const btn = document.getElementById('btnFilterAnomali');
+      if (btn) {
+        btn.classList.toggle('filter-active', filterAnomaliOnly);
+      }
+      renderTabelProduk();
+    }
     function renderTabelProduk() {
+      const anomaliCount = allProduk.filter(isProdukAnomali).length;
+      const bEl = document.getElementById('badgeAnomaliCount');
+      if (bEl) {
+        bEl.innerText = anomaliCount;
+        bEl.style.background = anomaliCount > 0 ? 'var(--md-error-container)' : 'var(--md-primary-container)';
+        bEl.style.color = anomaliCount > 0 ? 'var(--md-on-error-container)' : 'var(--md-on-primary-container)';
+      }
       const q = document.getElementById('searchProduk').value.toLowerCase().trim();
-      const list = allProduk.filter(p => !q || p.nama.toLowerCase().includes(q) || p.kode.toLowerCase().includes(q));
+      const list = allProduk.filter(p => {
+        if (filterAnomaliOnly && !isProdukAnomali(p)) return false;
+        return !q || p.nama.toLowerCase().includes(q) || p.kode.toLowerCase().includes(q);
+      });
+      if (filterAnomaliOnly && list.length === 0) {
+        document.getElementById('listProdukCards').innerHTML =
+          '<div class="m3-card-tonal rounded-[22px] p-6 text-center text-xs col-span-full"><p class="font-bold">Tidak ada barang anomali 🎉</p><p class="text-muted mt-1">Semua produk punya modal ≤ harga jual.</p></div>';
+        return;
+      }
       document.getElementById('listProdukCards').innerHTML = list.map(p => {
         const punyaG = p.isiGrosir > 1 && p.satuanGrosir && p.hargaGrosir > 0;
         const modalAneh = (Number(p.hargaBeliEcer) > Number(p.hargaEcer) && Number(p.hargaEcer) > 0) || (Number(p.hargaEcer) > 0 && Number(p.hargaEcer) < 500);
@@ -2136,7 +2244,7 @@
     function modeIsGrosir(m) { return m === 'grosir'; }
 
     async function konfirmasiHapus(kode) {
-      if (!confirm('Hapus produk ' + kode + '?')) return;
+      if (!(await md3Confirm({ title: 'Hapus Produk?', message: `Produk ${kode} akan dihapus permanen dari katalog.`, okText: 'Hapus', danger: true, icon: 'delete' }))) return;
       showLoading('Menghapus produk...');
       try {
         const res = await callApi('hapusProduk', { kode });
@@ -2401,14 +2509,26 @@
           datasets: [
             {
               label: 'Omzet',
-              data: daily.map(d => d.omzet),
+              data: daily.map(d => d.omzet || 0),
               backgroundColor: isDark ? '#5CDAC9' : '#006A60',
               borderRadius: 6
             },
             {
-              label: 'Estimasi Laba',
-              data: daily.map(d => d.laba),
+              label: 'Laba',
+              data: daily.map(d => d.laba || 0),
+              backgroundColor: '#10B981',
+              borderRadius: 6
+            },
+            {
+              label: 'Beban',
+              data: daily.map(d => d.beban || 0),
               backgroundColor: '#F59E0B',
+              borderRadius: 6
+            },
+            {
+              label: 'Kulakan',
+              data: daily.map(d => d.kulakan || 0),
+              backgroundColor: '#3B82F6',
               borderRadius: 6
             }
           ]
@@ -2438,7 +2558,7 @@
     }
 
     async function konfirmasiHapusTransaksi(idTrx) {
-      if (!confirm(`Hapus transaksi ${idTrx}?\nSemua item pada transaksi ini akan OTOMATIS dikembalikan ke stok.`)) return;
+      if (!(await md3Confirm({ title: 'Hapus Transaksi?', message: `Transaksi ${idTrx} akan dihapus dan semua stok item otomatis dikembalikan.`, okText: 'Hapus', danger: true, icon: 'delete' }))) return;
       showLoading('Membatalkan transaksi...');
       try {
         const res = await callApi('hapusTransaksi', { idTrx, hari: hariAktif });
